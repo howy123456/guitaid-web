@@ -11,6 +11,7 @@ test('Shareable web serves browser features without exposing source or implying 
     assert.equal((await fetch(base+'/.env')).status,404);
     assert.equal((await fetch(base+'/server.cjs')).status,404);
     assert.equal((await fetch(base+'/analyze',{method:'POST'})).status,503);
+    const pdf=await fetch(base+'/vendor/pdf/pdf.mjs');assert.equal(pdf.status,200);assert(pdf.headers.get('content-type').startsWith('application/javascript'));await pdf.text();
     const wasm=await fetch(base+'/vendor/ocr/core/tesseract-core-simd-lstm.wasm');assert.equal(wasm.status,200);assert.equal(wasm.headers.get('content-type'),'application/wasm');await wasm.arrayBuffer();
   } finally {await new Promise(r=>server.close(r));}
 });
