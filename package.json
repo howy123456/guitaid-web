@@ -1,0 +1,8 @@
+{
+  "name": "guitaid-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "第十三組 GuitAId 手機彈唱練習助教",
+  "engines": {"node": ">=20"},
+  "scripts": {"start": "node server.cjs", "test": "node --test tests/server.test.cjs && node tests/guided-flow.cjs"}
+}

@@ -1,0 +1,11 @@
+Third-party libraries used for local score reading:
+Tesseract.js 6.0.1 and Tesseract.js-core 6.1.2: Apache License 2.0.
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+English and Traditional Chinese LSTM language data: tessdata_fast 4.0.0 distributions, Apache License 2.0.
+https://github.com/tesseract-ocr/tessdata_fast
+https://tessdata.projectnaptha.com/4.0.0_fast/
+PDF.js / pdfjs-dist 4.10.38: Apache License 2.0.
+https://github.com/mozilla/pdf.js
+Individual license notices are included alongside the corresponding library files.
+User score images and PDFs are not uploaded; reading occurs in the browser.
