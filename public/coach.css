@@ -4,3 +4,10 @@
 @media(max-width:600px){.hero h1 br{display:none}.hero-meta{display:none}.hero{padding-bottom:20px}.card-body>.actions:first-child{margin-top:0}.card-body>.actions:first-child #recordStart{min-height:56px}}
 .do-now{margin:0 0 22px;padding-bottom:18px;border-bottom:1px solid #e0d7ef}.do-now h3{font-size:23px!important;line-height:1.5;margin:12px 0!important}.do-now p{font-size:15px;line-height:1.85;color:#6c617d}.do-now>.button{width:100%;min-height:54px}.do-now details{margin-bottom:0}.friendly-feedback>h3{font-size:18px}.friendly-feedback #versionFeedback:not(:empty){background:#fff;border-radius:12px;padding:13px;border:1px solid var(--line)}.song-settings{padding:12px 15px;border:1px solid var(--line);border-radius:14px;margin-bottom:22px}
 .practice-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 20px}.practice-steps span{text-align:center;border-radius:10px;padding:8px 4px;background:#eeebf4;color:var(--muted);font-size:14px}.practice-steps .current{background:var(--ink);color:white;font-weight:650}.guide-fingering{max-width:200px;margin:18px auto;background:white}.do-now>.button+.button{margin-top:10px}.do-now{margin-bottom:0;border-bottom:0;padding-bottom:0}.friendly-feedback>h3{margin-top:20px}.do-now #guideNextPlay{margin-top:10px}
+
+.journal-entry,#journalRows article{display:grid;gap:.7rem;padding:1rem;border-radius:16px;background:#f4f0ff;color:#362e50;margin:.8rem 0}
+.journal-entry small,#journalRows small{display:block;margin-top:.25rem;color:#625971}
+.journal-entry button,#journalRows button{justify-self:start}
+#journalDialog{border:0;border-radius:22px;padding:1.5rem;width:min(90vw,440px);max-height:80vh;overflow:auto;color:#302844}
+#journalDialog::backdrop{background:#231b3280}
+#journalRows strong{overflow-wrap:anywhere}
