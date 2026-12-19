@@ -1,0 +1,58 @@
+(function(root){
+'use strict';
+// Only local, structured evidence. Existing v1 journal rows remain readable.
+const HISTORY='guitaid.practice-history.v1', CHAT='guitaid.chat-memory.v1';
+const finite=Number.isFinite;
+const midi=n=>Number.isInteger(n)&&n>=0&&n<=127;
+function read(storage,key){
+  const raw=storage.getItem(key);
+  if(raw===null)return [];
+  const rows=JSON.parse(raw);
+  if(!Array.isArray(rows))throw Error('Invalid stored history');
+  return rows;
+}
+function valid(row){
+  if(!row||!finite(row.time)||row.time<0||row.source==='sample')return false;
+  switch(row.kind){
+    case 'pitch':return midi(row.target)&&finite(row.error)&&row.error>=0;
+    case 'range':return midi(row.low)&&midi(row.high)&&row.high>=row.low;
+    case 'song':return typeof row.title==='string'&&row.song&&typeof row.song.chords==='string'&&row.selected&&Number.isInteger(row.selected.tonic)&&row.selected.tonic>=0&&row.selected.tonic<12&&row.profile?.confirmed&&midi(row.profile.low)&&midi(row.profile.high)&&row.profile.source!=='sample';
+    case 'trial':return typeof row.title==='string'&&['high','low','comfortable'].includes(row.feeling)&&Number.isInteger(row.tonic)&&['major','minor'].includes(row.mode);
+    case 'chord':return ['F','Bm'].includes(row.chord)&&['clear','difficulty'].includes(row.outcome);
+    case 'lesson':return Number.isInteger(row.questions)&&row.questions>0;
+    case 'goal':case 'reflection':return typeof row.text==='string'&&row.text.trim().length>0;
+    default:return false;
+  }
+}
+function history(storage){try{return read(storage,HISTORY).filter(valid).sort((a,b)=>b.time-a.time);}catch{return [];}}
+function append(storage,row,now=Date.now()){
+  const item={...row,time:now};
+  if(!valid(item))return false;
+  try{storage.setItem(HISTORY,JSON.stringify([item,...read(storage,HISTORY)]));return true;}catch{return false;}
+}
+function messages(storage){try{return read(storage,CHAT).filter(m=>m&&typeof m.text==='string'&&['user','assistant'].includes(m.role)&&finite(m.time)).slice(-60);}catch{return [];}}
+function appendMessage(storage,role,text,now=Date.now()){
+  if(!['user','assistant'].includes(role)||typeof text!=='string'||!text.trim())return false;
+  try{
+    storage.setItem(CHAT,JSON.stringify([...read(storage,CHAT),{role,text:text.slice(0,1200),time:now}].slice(-60)));return true;
+  }catch{return false;}
+}
+function dayKey(time){const d=new Date(time);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');}
+function pitchSeries(rows,target){
+  return rows.filter(row=>row.kind==='pitch'&&row.target===target&&valid(row)).reverse().sort((a,b)=>a.time-b.time);
+}
+function comparison(rows,target){
+  const list=pitchSeries(rows,target);
+  if(!list.length)return null;
+  const latest=list.at(-1),previous=list.at(-2)||null;
+  return {latest,previous,delta:previous?Math.round(previous.error)-Math.round(latest.error):null,count:list.length,first:list[0]};
+}
+function stats(rows){
+  const good=rows.filter(valid), activities=good.filter(r=>['pitch','range','trial','chord','lesson'].includes(r.kind));
+  return {days:new Set(activities.map(r=>dayKey(r.time))).size,activities:activities.length,
+    pitch:good.filter(r=>r.kind==='pitch').length,comfortable:good.filter(r=>r.kind==='trial'&&r.feeling==='comfortable').length,
+    songs:new Set(good.filter(r=>r.kind==='song').map(r=>r.title)).size};
+}
+const api={HISTORY,CHAT,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats};
+root.PracticeMemory=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
