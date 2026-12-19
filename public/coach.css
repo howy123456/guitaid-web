@@ -44,3 +44,59 @@
 .chat-memory-status{font-size:12px;color:var(--green);background:var(--soft);margin:0;padding:9px 16px;line-height:1.6}
 #chat{overflow-wrap:anywhere;flex:1 1 auto;min-height:100px}
 @media(max-width:420px){#journalDialog{padding:17px}.pitch-history-row{grid-template-columns:75px minmax(0,1fr) 72px;gap:6px}.journal-metrics strong{font-size:22px}}
+
+/* Chat-first home. One conversation, one compact progress shortcut, all practice tools retained. */
+[hidden]{display:none!important}
+#chatHome{margin:12px 0 4px;min-width:0}
+#chatHome .chat-panel{display:flex;flex-direction:column;height:clamp(380px,calc(100dvh - 245px),690px);max-height:none;min-height:0;background:var(--white);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 5px 24px #2d234208}
+#chatHome .chat-title{padding:14px 18px;gap:12px;flex-shrink:0}
+#chatHome .bot-avatar{width:42px;height:42px;flex-shrink:0;border-radius:15px}
+#chatHome .chat-title strong{display:block;font-size:17px;line-height:1.4}
+#chatHome .chat-title small{font-size:12px}
+#chatHome .chat-memory-status{padding:8px 18px;font-size:12px;flex-shrink:0}
+#chatHome #chat{flex:1 1 0;max-height:none;min-height:110px;padding:16px 18px;gap:12px;overflow:auto;overscroll-behavior:contain;background:#fff}
+#chatHome .chat-msg{font-size:15px;line-height:1.7;padding:11px 14px;background:#f1eef9;border-radius:18px 18px 18px 5px;max-width:min(94%,520px)}
+#chatHome .chat-msg.user{background:#fce7df;border-radius:18px 18px 5px 18px;max-width:85%}
+#chatHome .chat-msg button{background:white;border:1px solid #dfd7ef;font-size:14px;line-height:1.4;padding:10px;min-height:42px;text-align:left;border-radius:12px}
+#chatHome .chat-msg button:after{content:'›';float:right;color:var(--green);font-size:17px}
+#chatHome .quick-actions{padding:9px 15px;border-top:1px solid var(--line);scrollbar-width:thin}
+#chatHome .quick-actions button{background:#fff;border:1px solid #e4ddec;color:var(--green);padding:8px 12px;min-height:38px;font-size:13px}
+#chatHome #chatForm{padding:10px 15px;flex-shrink:0}
+#chatHome #chatInput{font-size:16px;border-radius:15px;background:#f8f7fb;min-height:48px}
+#chatHome #chatForm button{background:var(--accent);border-radius:14px;font-weight:650;padding:9px 13px;white-space:nowrap}
+#chatHome #chatForm button span{font-size:17px;margin-left:2px}
+#chatHome .chat-disclaimer{padding:0 15px 9px;flex-shrink:0;font-size:11px}
+.home-progress{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #e6dfee;margin:0;padding:12px 13px;border-radius:18px;box-shadow:0 3px 14px #2d234205}
+.home-progress-icon{width:40px;height:40px;background:#f2edfc;color:var(--green);border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.home-progress-icon svg{width:24px;height:24px}
+.home-progress-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.home-progress .journal-entry-heading{justify-content:flex-start;gap:7px}
+.home-progress .journal-entry-heading strong{font-size:16px;line-height:1.4}
+.home-progress .journal-entry-heading .tag{background:#f1eef9;border-radius:5px;padding:2px 5px;font-size:11px;line-height:1.4}
+.home-progress small{font-size:12px;line-height:1.5;margin-top:2px;color:var(--muted)}
+.home-progress .home-trend{color:var(--green);font-size:12px}
+.home-progress #journalOpen{font-size:13px;line-height:1.4;min-height:42px;padding:9px 10px;white-space:nowrap;align-self:center}
+.home-progress #journalOpen span{font-size:19px;line-height:1}
+.shell[data-stage="chat"] main{padding-top:4px;padding-bottom:94px}
+.shell[data-stage="chat"] .app-header{padding-bottom:14px}
+.shell:not([data-stage="chat"]) .home-progress{margin-bottom:18px}
+@media(max-width:600px){
+  .shell[data-stage="chat"] .app-header{padding-top:13px;padding-bottom:10px}
+  .shell[data-stage="chat"] main{padding:4px 12px 96px}
+  #chatHome .chat-panel{height:clamp(360px,calc(100dvh - 250px),680px)}
+  #chatHome .chat-title{padding:11px 14px}
+  #chatHome #chat{padding:12px;gap:10px}
+  #chatHome .chat-msg{font-size:14px;padding:10px 12px}
+  #chatHome .chat-msg button{font-size:14px;min-height:42px}
+  .home-progress{gap:8px;padding:10px}
+  .home-progress-icon{width:34px;height:34px;border-radius:11px}
+  .home-progress-icon svg{width:21px;height:21px}
+  .home-progress #journalOpen{font-size:12px;padding:8px}
+  .home-progress .journal-entry-heading strong{font-size:15px}
+  .home-progress .journal-entry-heading .tag{font-size:10px}
+  #chatHome .chat-disclaimer{font-size:10px}
+}
+@media(max-height:650px){#chatHome .chat-panel{height:460px}}
+#chatHome .quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;overflow:visible;flex-shrink:0}
+#chatHome .quick-actions button{white-space:normal;line-height:1.4;text-align:center;padding:8px 6px}
+@media(max-width:600px){#chatHome .quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 12px}#chatHome .quick-actions button{min-height:36px;padding:7px 5px;font-size:13px}}
