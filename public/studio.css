@@ -524,3 +524,24 @@ label,summary{color:#635b50}
 #recommendResults .friendly-feedback:has(.trial-sheet) .fit-heading strong{font-size:23px}
 #recommendResults .friendly-feedback:has(.trial-sheet)>h3{margin:8px 0 5px}
 #recommendResults .friendly-feedback:has(.trial-sheet) #guideBackListen,#recommendResults .friendly-feedback:has(.trial-sheet) #sharePractice{display:inline-block;font-size:12px;margin:2px 8px 2px 0}
+
+/* One visible next action during the listen–play–sing sequence. */
+#recommendResults .guide-steps{margin:10px 0 8px;gap:6px}
+#recommendResults .guide-steps span{font-size:12px;padding:8px 4px;background:#eee6d9;border-radius:5px;color:#776d60}
+#recommendResults .guide-steps span.current{background:#315b82;color:#fff}
+#recommendResults .guide-steps span.done{background:#e5edf3;color:#315b82}
+#recommendResults .guided-card{background:#fffdf8;border:1px solid #d5c8b7;border-radius:7px;padding:13px;margin:0 0 9px}
+#recommendResults .guided-card h3{font-size:19px!important;line-height:1.4;margin:7px 0!important}
+#recommendResults .guided-card p{font-size:13px;line-height:1.55;margin:4px 0 9px}
+#recommendResults .guided-card>.button{min-height:45px;margin-top:5px}
+#recommendResults .guide-chord-line{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f1e7d7;border-radius:5px;padding:10px 12px;color:#24435e}
+#recommendResults .guide-chord-line small{display:block;font-size:12px;color:#695c4b}
+#recommendResults .guide-chord-line strong{font-size:27px;line-height:1.15}
+#recommendResults .guide-chord-line>span{font-size:13px}
+#recommendResults .guide-fingering{max-width:162px;margin:8px auto;padding:6px;background:#fffdf9}
+#recommendResults .guide-fingering svg{display:block;width:100%;height:auto;max-height:145px}
+#recommendResults .guided-card .text-button{font-size:13px;margin-top:5px}
+#recommendResults .guide-score-details{padding:7px 9px;margin:6px 0;background:transparent;border:1px solid #d5c8b7;border-radius:5px;font-size:13px}
+#recommendResults .guide-sing{padding:9px 12px}
+#recommendResults .guide-sing h3{font-size:16px!important;margin:0 0 4px!important}
+#recommendResults .guide-sing p{margin:0 0 3px}
