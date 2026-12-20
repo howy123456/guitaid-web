@@ -545,3 +545,17 @@ label,summary{color:#635b50}
 #recommendResults .guide-sing{padding:9px 12px}
 #recommendResults .guide-sing h3{font-size:16px!important;margin:0 0 4px!important}
 #recommendResults .guide-sing p{margin:0 0 3px}
+
+/* Chat-first: the next action belongs to the dialogue, not a duplicated menu. */
+#chatHome #journeyActions,#chatHome #quickActions{display:none!important}
+#chatHome #chatForm{align-items:flex-end}
+#chatHome #chatInput{flex:1;min-width:0;max-height:120px;resize:vertical;line-height:1.5;font:inherit;font-size:16px;box-sizing:border-box}
+#chatHome #chatForm button{flex-shrink:0}
+#chatHome .chat-msg .chat-copy{white-space:pre-wrap;overflow-wrap:anywhere}
+#chatHome .chat-msg:not(.user){background:#f7efe3;border-color:#dfceba}
+#chatHome .chat-msg.user{background:#315b82}
+#chatHome .chat-title small{color:#6f6256}
+.dialogue-history{margin-top:16px;padding:12px;border:1px solid #d9cbbb;border-radius:8px}
+#journalDialogue{max-height:360px;overflow:auto;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+#journalDialogue p{margin:8px 0;white-space:pre-wrap}
+#journalDialogue h4{margin:14px 0 5px;color:#315b82}

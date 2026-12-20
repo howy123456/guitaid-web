@@ -18,13 +18,14 @@ const songInfo=p=>p&&typeof p.chords==='string'&&p.chords.length<=20000&&key(p.t
 const choice=p=>p&&key(p.tonic)&&mode(p.mode)&&Number.isInteger(p.shift)&&Math.abs(p.shift)<=12&&midi(p.low)&&midi(p.high)&&p.high>=p.low;
 const score=p=>p&&key(p.shapeTonic)&&key(p.tonic)&&mode(p.mode)&&Number.isInteger(p.capo)&&p.capo>=0&&p.capo<=12;
 function validVersion(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&songInfo(v.song)&&choice(v.selected)&&(range(v.profile)||(v.profile===null&&v.scoreConfirmed&&v.scoreRangeKnown!==true&&v.selected.preliminary===true))&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000)));}
-function validDraft(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000&&songInfo(v.song))));}
+function validDraft(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000&&songInfo(v.song)))&&(!v.selected||choice(v.selected)));}
 function draft(storage){try{const v=JSON.parse(storage.getItem(DRAFT)||'null');return validDraft(v)?v:null;}catch{return null;}}
 function saveDraft(storage,value){if(!validDraft(value))return false;try{storage.setItem(DRAFT,JSON.stringify(value));return true;}catch{return false;}}
 function clearDraft(storage){try{storage.removeItem(DRAFT);return true;}catch{return false;}}
 function valid(row){
   if(!row||!finite(row.time)||row.time<0||row.source==='sample')return false;
   switch(row.kind){
+    case 'session':return typeof row.id==='string'&&row.id.length<120&&finite(row.startedAt)&&row.startedAt<=row.time&&Number.isInteger(row.activeSeconds)&&row.activeSeconds>=0&&Number.isInteger(row.activities)&&row.activities>0&&Number.isInteger(row.trials)&&row.trials>=0&&Number.isInteger(row.adjustments)&&row.adjustments>=0&&['active','finished'].includes(row.status);
     case 'pitch':return midi(row.target)&&finite(row.error)&&row.error>=0;
     case 'range':return midi(row.low)&&midi(row.high)&&row.high>=row.low;
     case 'song':return typeof row.title==='string'&&row.song&&typeof row.song.chords==='string'&&row.selected&&Number.isInteger(row.selected.tonic)&&row.selected.tonic>=0&&row.selected.tonic<12&&((row.profile?.confirmed&&midi(row.profile.low)&&midi(row.profile.high)&&row.profile.source!=='sample')||(row.profile===null&&validVersion(row)));
@@ -41,11 +42,21 @@ function append(storage,row,now=Date.now()){
   if(!valid(item))return false;
   try{storage.setItem(HISTORY,JSON.stringify([item,...read(storage,HISTORY)]));return true;}catch{return false;}
 }
-function messages(storage){try{return read(storage,CHAT).filter(m=>m&&typeof m.text==='string'&&['user','assistant'].includes(m.role)&&finite(m.time)).slice(-60);}catch{return [];}}
+function upsertSession(storage,row,now=Date.now()){
+  const item={...row,kind:'session',time:now};
+  if(!valid(item))return false;
+  try{storage.setItem(HISTORY,JSON.stringify([item,...read(storage,HISTORY).filter(r=>r.kind!=='session'||r.id!==item.id)]));return true;}catch{return false;}
+}
+function sessionStats(rows,now=Date.now()){
+  const sessions=rows.filter(r=>r.kind==='session'&&valid(r));
+  const summarize=list=>({sessions:list.length,seconds:list.reduce((n,r)=>n+r.activeSeconds,0),adjustments:list.reduce((n,r)=>n+r.adjustments,0),trials:list.reduce((n,r)=>n+r.trials,0)});
+  return {all:summarize(sessions),today:summarize(sessions.filter(r=>dayKey(r.time)===dayKey(now)))};
+}
+function messages(storage){try{return read(storage,CHAT).filter(m=>m&&typeof m.text==='string'&&['user','assistant'].includes(m.role)&&finite(m.time)).slice(-240);}catch{return [];}}
 function appendMessage(storage,role,text,now=Date.now()){
   if(!['user','assistant'].includes(role)||typeof text!=='string'||!text.trim())return false;
   try{
-    storage.setItem(CHAT,JSON.stringify([...read(storage,CHAT),{role,text:text.slice(0,1200),time:now}].slice(-60)));return true;
+    storage.setItem(CHAT,JSON.stringify([...read(storage,CHAT),{role,text:text.slice(0,1200),time:now}].slice(-240)));return true;
   }catch{return false;}
 }
 function dayKey(time){const d=new Date(time);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');}
@@ -99,6 +110,6 @@ function activeChordGoal(rows){
   if(recent?.outcome==='clear')return null; // a self-report, not verified mastery
   return {chord,goal};
 }
-const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats,week,songLibrary,activeChordGoal};
+const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,upsertSession,sessionStats,messages,appendMessage,dayKey,pitchSeries,comparison,stats,week,songLibrary,activeChordGoal};
 root.PracticeMemory=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

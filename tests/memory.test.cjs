@@ -22,8 +22,8 @@ test('retains explicit goals, reflections and bounded dialogue across new reads'
  const s=storage();
  assert(M.append(s,{kind:'goal',text:'Learn F'},100));
  assert(M.append(s,{kind:'reflection',text:'F not clear'},101));
- for(let i=0;i<65;i++)assert(M.appendMessage(s,i%2?'assistant':'user',String(i),i));
- assert.equal(M.messages(s).length,60);assert.equal(M.messages(s)[0].text,'5');
+ for(let i=0;i<245;i++)assert(M.appendMessage(s,i%2?'assistant':'user',String(i),i));
+ assert.equal(M.messages(s).length,240);assert.equal(M.messages(s)[0].text,'5');
  assert.equal(M.history(s)[0].text,'F not clear');
  s.removeItem(M.HISTORY);s.removeItem(M.CHAT);
  assert.deepEqual(M.history(s),[]);assert.deepEqual(M.messages(s),[]);
@@ -90,4 +90,17 @@ test('explicit voice skip persists a preliminary score-based version without inv
  const s=storage();
  const v={title:'試唱',song:{chords:'G Em C D',tonic:7,mode:'major',low:60,high:67},selected:{tonic:6,mode:'major',shift:-1,low:59,high:66,preliminary:true},profile:null,scoreText:'G Em C D',scoreConfirmed:{shapeTonic:7,tonic:7,mode:'major',capo:0},scoreRangeKnown:false};
  assert(M.validVersion(v));assert(!M.validVersion({...v,scoreRangeKnown:true}));assert(!M.validVersion({...v,selected:{...v.selected,preliminary:false}}));assert(!M.validVersion({...v,scoreConfirmed:null}));assert(M.append(s,{kind:'song',...v},30));assert.equal(M.history(s)[0].profile,null);
+});
+
+
+test('session summaries upsert without double-counting, reject demo and zero-activity sessions',()=>{
+ const s=storage(),start=new Date(2026,11,21,9).getTime();
+ const session={id:'test-session',startedAt:start,activeSeconds:10,activities:1,trials:1,adjustments:0,status:'active',title:'Test'};
+ assert(!M.upsertSession(s,{...session,activities:0},start+10000));
+ assert(!M.upsertSession(s,{...session,source:'sample'},start+10000));
+ assert(M.upsertSession(s,session,start+10000));
+ assert(M.upsertSession(s,{...session,activeSeconds:47,activities:2,trials:2,adjustments:1,status:'finished'},start+47000));
+ const rows=M.history(s);assert.equal(rows.length,1);
+ assert.deepEqual(M.sessionStats(rows,start+48000).today,{sessions:1,seconds:47,adjustments:1,trials:2});
+ assert.equal(M.stats(rows).activities,0);
 });
