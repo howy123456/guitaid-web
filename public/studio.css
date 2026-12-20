@@ -433,3 +433,30 @@ label,summary{color:#635b50}
 .demo-record strong{font-size:14px;line-height:1.55;color:#233e58}
 #chatHome .demo-link{font-size:12px;color:#315b82;text-decoration:underline;padding:0 3px;min-height:26px}
 @media(max-width:600px){#demoLearnersDialog{padding:16px}#demoLearnersDialog .demo-metrics strong{font-size:20px}}
+
+/* 3.0: a conversation-first workspace. History lives in the songbook. */
+.shell[data-stage="chat"] main{display:block;max-width:860px;margin-inline:auto;padding:6px 20px 92px}
+.shell[data-stage="chat"] .home-progress{display:none!important}
+.shell[data-stage="chat"] #chatHome{margin:0 auto;max-width:760px}
+.shell[data-stage="chat"] #chatHome .chat-panel{height:clamp(430px,calc(100dvh - 163px),850px)}
+#chatHome .chat-memory-status{font-size:12px;line-height:1.55;min-height:0}
+.journey-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.journey-action{min-width:0}
+.journey-action small,.journey-action strong{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.learn-action .journey-action-icon{font-size:23px}
+.voice-memory-card{background:#e5edf3;color:#233e58;border:1px solid #bccfdf;padding:14px;margin:0 0 15px;border-radius:6px;display:grid;gap:5px}
+.voice-memory-card small{font-size:12px;color:#45627b;font-weight:600}
+.voice-memory-card strong{font-size:28px;font-weight:650;letter-spacing:-.4px}
+.voice-memory-card p{font-size:13px;line-height:1.65;margin:2px 0 0}
+.capture-track{height:6px;border-radius:3px;background:#dfd5c7;overflow:hidden;margin-top:12px}
+.capture-track span{display:block;width:0;height:100%;background:#315b82;transition:width .15s linear}
+#liveTime{font-variant-numeric:tabular-nums;font-weight:700;color:#233e58}
+@media(max-width:767px){
+ .shell[data-stage="chat"] main{padding:3px 11px 92px}
+ .shell[data-stage="chat"] #chatHome .chat-panel{height:clamp(410px,calc(100dvh - 148px - env(safe-area-inset-bottom)),850px)}
+ .journey-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px}
+ .journey-action{min-height:65px;padding:8px 6px;grid-template-columns:1fr;gap:2px;text-align:left}
+ .journey-action .journey-action-icon,.journey-action-arrow{display:none}
+ .journey-action strong{font-size:13px}
+ .journey-action small{font-size:11px}
+}

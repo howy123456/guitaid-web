@@ -17,7 +17,7 @@ const range=p=>p?.confirmed===true&&midi(p.low)&&midi(p.high)&&p.high>=p.low&&p.
 const songInfo=p=>p&&typeof p.chords==='string'&&p.chords.length<=20000&&key(p.tonic)&&mode(p.mode)&&midi(p.low)&&midi(p.high)&&p.high>=p.low;
 const choice=p=>p&&key(p.tonic)&&mode(p.mode)&&Number.isInteger(p.shift)&&Math.abs(p.shift)<=12&&midi(p.low)&&midi(p.high)&&p.high>=p.low;
 const score=p=>p&&key(p.shapeTonic)&&key(p.tonic)&&mode(p.mode)&&Number.isInteger(p.capo)&&p.capo>=0&&p.capo<=12;
-function validVersion(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&songInfo(v.song)&&choice(v.selected)&&range(v.profile)&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000)));}
+function validVersion(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&songInfo(v.song)&&choice(v.selected)&&(range(v.profile)||(v.profile===null&&v.scoreConfirmed&&v.scoreRangeKnown!==true&&v.selected.preliminary===true))&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000)));}
 function validDraft(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000&&songInfo(v.song))));}
 function draft(storage){try{const v=JSON.parse(storage.getItem(DRAFT)||'null');return validDraft(v)?v:null;}catch{return null;}}
 function saveDraft(storage,value){if(!validDraft(value))return false;try{storage.setItem(DRAFT,JSON.stringify(value));return true;}catch{return false;}}
@@ -27,7 +27,7 @@ function valid(row){
   switch(row.kind){
     case 'pitch':return midi(row.target)&&finite(row.error)&&row.error>=0;
     case 'range':return midi(row.low)&&midi(row.high)&&row.high>=row.low;
-    case 'song':return typeof row.title==='string'&&row.song&&typeof row.song.chords==='string'&&row.selected&&Number.isInteger(row.selected.tonic)&&row.selected.tonic>=0&&row.selected.tonic<12&&row.profile?.confirmed&&midi(row.profile.low)&&midi(row.profile.high)&&row.profile.source!=='sample';
+    case 'song':return typeof row.title==='string'&&row.song&&typeof row.song.chords==='string'&&row.selected&&Number.isInteger(row.selected.tonic)&&row.selected.tonic>=0&&row.selected.tonic<12&&((row.profile?.confirmed&&midi(row.profile.low)&&midi(row.profile.high)&&row.profile.source!=='sample')||(row.profile===null&&validVersion(row)));
     case 'trial':return typeof row.title==='string'&&['high','low','comfortable'].includes(row.feeling)&&Number.isInteger(row.tonic)&&['major','minor'].includes(row.mode);
     case 'chord':return ['F','Bm'].includes(row.chord)&&['clear','difficulty'].includes(row.outcome);
     case 'lesson':return Number.isInteger(row.questions)&&row.questions>0;

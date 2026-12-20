@@ -85,3 +85,9 @@ test('chord goal only remains active until a later matching clear self-report',(
  M.append(s,{kind:'chord',chord:'F',outcome:'difficulty'},50);
  assert.equal(M.activeChordGoal(M.history(s)).chord,'F');
 });
+
+test('explicit voice skip persists a preliminary score-based version without inventing a profile',()=>{
+ const s=storage();
+ const v={title:'試唱',song:{chords:'G Em C D',tonic:7,mode:'major',low:60,high:67},selected:{tonic:6,mode:'major',shift:-1,low:59,high:66,preliminary:true},profile:null,scoreText:'G Em C D',scoreConfirmed:{shapeTonic:7,tonic:7,mode:'major',capo:0},scoreRangeKnown:false};
+ assert(M.validVersion(v));assert(!M.validVersion({...v,scoreRangeKnown:true}));assert(!M.validVersion({...v,selected:{...v.selected,preliminary:false}}));assert(!M.validVersion({...v,scoreConfirmed:null}));assert(M.append(s,{kind:'song',...v},30));assert.equal(M.history(s)[0].profile,null);
+});
