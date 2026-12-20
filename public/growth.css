@@ -42,3 +42,25 @@
 #growth .badges div{background:#eeeae5;padding:12px;border-radius:12px;font-weight:650;color:#64707a}
 #growth .badges .earned{background:#ffebbd;color:#825113}
 #growth .badges small{display:block;margin-top:5px;font-weight:400}
+
+/* Keep account editing separate from today's practice. */
+#growth .profile-head{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:#f4eada}
+#growth .profile-head>span{font-size:30px}
+#growth .profile-head div{flex:1;min-width:0}
+#growth .profile-head small,#growth .intro small{display:block;font-size:14px;line-height:1.55;margin-top:3px}
+#growth .profile-head button{background:#fffaf3;padding:10px}
+#growth .profile-fields{display:grid;grid-template-columns:1fr 2fr;column-gap:14px}
+#growth .profile-fields label{min-width:0;margin-top:12px;font-size:14px;font-weight:600}
+#growth .profile-fields :is(input,select){font-size:16px;font-weight:400;margin-bottom:0;box-sizing:border-box}
+#growth .profile-fields label:nth-child(4),#growth .profile-fields :is(button,small){grid-column:1/-1}
+#growth .profile-fields label:nth-child(5){grid-row:2;grid-column:2}
+#growth .profile-fields label:nth-child(3){grid-column:1;grid-row:2}
+#growth .profile-fields button{margin-top:18px}
+#growth .profile-tools{border-top:1px solid #e7ded1;margin-top:10px;padding-top:14px}
+#growth .profile-tools h3{margin:0}
+#growth .profile-tools button{margin:0 6px 6px 0;padding:10px 12px}
+#growth .intro ol{list-style:none;padding:0;counter-reset:step}
+#growth .intro li{counter-increment:step;position:relative;margin:12px 0;background:#f6efe4;padding:16px 14px 16px 62px;border-radius:16px}
+#growth .intro li::before{content:counter(step);position:absolute;top:16px;left:14px;background:#234761;color:white;font:600 16px/34px system-ui;text-align:center;width:34px;border-radius:50%}
+#growth .intro button{width:100%;min-height:46px}
+@media(max-width:520px){#growth .profile-fields{grid-template-columns:1fr 1.25fr}#growth .profile-head{padding:12px;gap:8px}#growth .profile-head>span{font-size:22px}}

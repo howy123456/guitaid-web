@@ -62,6 +62,7 @@ function teacherModeStatus(){
  const el=$('#teacherModeStatus');if(el)el.textContent=teacherEnabled?(teacherBusy?'AI 老師思考中…':'AI 老師已啟用 · 可在設定關閉'):'本機情境助教';
 }
 window.growthCoach = {
+  range:()=>personalRange(),
   snapshot(){ sessionTick(); sessionSave(); sessionStart(); return journal(); },
   start(step){ goto(step); },
   async plan(summary, fallback){
@@ -517,16 +518,36 @@ function restoreDialogue(){
   const messages=M.messages(memoryStorage()),rows=journal(),d=M.draft(memoryStorage()),r=latestVersion(rows);
   const range=personalRange();if(!messages.length&&!rows.length&&!d&&!range){welcome();return;}
   messages.slice(-3).forEach(m=>chat(m.text,m.role==='user'));
-  const trial=rows.find(x=>x.kind==='trial'),goal=rows.find(x=>x.kind==='goal'),pitch=rows.find(x=>x.kind==='pitch');
+  const student=JSON.parse(memoryStorage().getItem('guitaid.student')||'{}');
+  const nickname=typeof student?.name==='string'?student.name.trim().slice(0,24):'';
+  const currentTitle=d?.title||r?.title;
+  const trial=rows.find(x=>x.kind==='trial'&&(!currentTitle||x.title===currentTitle)),goal=rows.find(x=>x.kind==='goal'),pitch=rows.find(x=>x.kind==='pitch');
   let summary=d&&(!r||d.title!==r.title)?'上次你正在準備「'+d.title+'」。':trial?'上次你試唱「'+trial.title+'」：'+feelingLabel(trial.feeling)+'（自評）。':r?'上次收藏了「'+r.title+'」的彈唱版本。':pitch?pitchSummary(pitch,M.comparison(rows,pitch.target)?.previous):recentRange()?'上次已確認你的舒服範圍。':'我們之前聊過彈唱。';
   if(range)summary+='\n我還記得你的舒服範圍 '+rangeText(range)+'，這次不用重測。';
-  if(goal)summary+='\n你的目標：'+goal.text;
-  const reflection=rows.find(x=>x.kind==='reflection');if(reflection)summary+='\n上次你說：「'+reflection.text+'」。'+nextHint(reflection.text);
+  if(goal||student?.goal)summary+='\n你的目標：'+(goal?.text||student.goal);
+  const reflection=rows.find(x=>x.kind==='reflection'&&(!currentTitle||!x.title||x.title===currentTitle));if(reflection)summary+='\n上次你說：「'+reflection.text+'」。';
   const counts=M.stats(rows), totals=M.sessionStats(rows).all;if(counts.days)summary+='\n已練習 '+counts.days+' 天'+(totals.sessions?'，新版累計約 '+durationText(totals.seconds):'')+'。';
   const actions=[['繼續上次練習',()=>handleChat('繼續上次練習')],['加入新歌曲',()=>handleChat('加入新歌曲')],['更新我的聲音',()=>handleChat('重新測音域')],['查看我的歷程',showJournal]];
   const activeGoal=M.activeChordGoal(rows);
   if(activeGoal){const plan=nextPracticePlan(rows,d);summary+='\n今天可以先練 '+activeGoal.chord+' 和弦。';actions.unshift([plan.label,()=>runNextPlan(plan)]);}
-  chat('歡迎回來！\n'+summary+'\n今天想接著練，還是換一首歌？',false,actions);
+  let suggestion='今天想接著練，還是換一首歌？';
+  if(!activeGoal){
+    if(d&&(!r||d.title!==r.title)){
+      suggestion=d.scoreConfirmed?'上次已核對原譜，今天要接著試唱一句嗎？':
+        range||d.skipVoice?'今天要接著加入這首歌的和弦譜嗎？':'先確認舒服音域，或直接加入和弦譜。';
+    }else if(reflection&&(!trial||reflection.time>trial.time)&&currentTitle){
+      suggestion=nextHint(reflection.text);
+    }else if(trial&&trial.title===currentTitle){
+      suggestion=trial.feeling==='high'?'今天試試降低一個半音，再唱同一句，看看高音是否輕鬆些？':
+        trial.feeling==='low'?'今天試試升高一個半音，再唱同一句，看看低音是否更清楚？':
+        '上次這個調唱得舒服，今天要用同一個版本暖身嗎？';
+    }else if(!r&&!d){
+      const plan=nextPracticePlan(rows,d);
+      suggestion=plan.reason;
+      actions.unshift([plan.label,()=>runNextPlan(plan)]);
+    }
+  }
+  chat((nickname?'嗨，'+nickname+'，':'')+'歡迎回來！\n'+summary+'\n'+suggestion,false,actions);
 }
 function openMemoryCoach(){if(page!=='chat')goto('chat');else updateMemoryStatus();}
 function reuseRange(){

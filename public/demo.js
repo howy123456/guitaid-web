@@ -64,7 +64,7 @@
       append(head,'small',stats.eligible?'今日已練習':'今日尚未練習',stats.eligible?'':'rest');
       append(card,'p',p.goal);
       append(card,'small',p.level+' · '+Math.floor(stats.seconds/60)+' 分鐘 · 打卡 '+stats.days+' 天','meta');
-      append(card,'b',s.id+'　進入個人中心 →');
+      append(card,'b',s.id+'　查看每日任務 →');
       card.onclick=()=>{select(s.id);document.getElementById('dailyOpen').click();};
     }
     document.getElementById('total').textContent=students.length+' 位學生　·　今天 '+active+' 人練習　·　累計 '+Math.floor(total/60)+' 分鐘';

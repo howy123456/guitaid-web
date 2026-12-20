@@ -32,7 +32,7 @@ function growthStats(rows, now=Date.now()) {
     series,ranges,tasks,badges,seconds,stats,days:days.size};
 }
 
-function openGrowthCenter(client,cloud,demo=null){
+function openGrowthCenter(client,cloud,demo=null,account=null){
   const M=PracticeMemory, coach=window.growthCoach, store=cloud.store;
   const byId=id=>document.getElementById(id);
   const modal=document.createElement('dialog');
@@ -87,14 +87,43 @@ function openGrowthCenter(client,cloud,demo=null){
     for(const r of s.ranges)add(parent,'small',dayLabel(r.time)+'　'+note(r.low)+' – '+note(r.high)+'　');
   }
   const avatars=['🎸','🎧','🎤','🎹','🎵'];
-  function student(edit=false){
-    const rows=coach.snapshot(),s=growthStats(rows);
-    const profile=JSON.parse(store.getItem('guitaid.student')||'{}');
-    show((profile.avatar||avatars[0])+' '+(profile.name||'個人中心'));
-    const settings=add(body,'details','');
-    settings.open=edit;
-    add(settings,'summary','編輯個人資料與練習目標');
-    const form=add(settings,'form','');
+  const readProfile=()=>JSON.parse(store.getItem('guitaid.student')||'{}');
+  function introduction(first=false){
+    show('歡迎來到 GuitAId');
+    const intro=add(body,'section','','intro');
+    add(intro,'p','從你喜歡的一首歌開始，試出適合自己的調。');
+    const steps=add(intro,'ol','');
+    for(const [name,copy] of [
+      ['認識自己的聲音','輕唱約 12 秒，確認舒服音域。也可以先略過。'],
+      ['加入喜歡的歌曲','告訴助教歌名，再貼上和弦譜或上傳圖片、PDF。'],
+      ['找到舒服的調性','聽一遍、彈一段、唱一句，再依感受調高或調低。']
+    ]){
+      const item=add(steps,'li','');
+      add(item,'strong',name);add(item,'small',copy);
+    }
+    button(intro,'開始練習',()=>{modal.close();coach.start('voice');},'primary');
+    button(intro,'我想自己探索',()=>modal.close());
+    if(first){
+      store.setItem('guitaid.intro','true');
+      cloud.flush();
+    }
+  }
+  function firstVisit(){
+    if(demo||modal.open||store.getItem('guitaid.intro')||store.getItem('guitaid.student')||
+       M.history(store).length||M.messages(store).length||M.draft(store)||coach.range())return;
+    introduction(true);
+  }
+  function personal(){
+    const profile=readProfile();
+    show('個人中心');
+    const info=add(body,'section','','profile-head');
+    add(info,'span',profile.avatar||avatars[0]);
+    const bio=add(info,'div','');
+    add(bio,'strong',profile.name||'我的彈唱檔案');
+    const range=demo?coach.snapshot().find(r=>r.kind==='range'):coach.range();
+    add(bio,'small',range?'舒服音域　'+note(range.low)+' – '+note(range.high):'尚未確認舒服音域');
+    if(!demo)button(info,range?'重新測量':'測量音域',()=>{modal.close();coach.start('voice');});
+    const form=add(body,'form','','profile-fields');
     const fields={};
     for(const [key,label,options] of [['avatar','頭像',avatars],['name','暱稱'],['level','程度',['剛開始','會基本和弦','能自彈自唱','進階']],['goal','學習目標'],['minutes','每日分鐘',['5','10','15','20','30']]]){
       const field=add(add(form,'label',label),options?'select':'input','');
@@ -104,17 +133,38 @@ function openGrowthCenter(client,cloud,demo=null){
       field.required=key==='name';
       fields[key]=field;
     }
-    add(form,'button','儲存個人資料','primary');
-    const status=add(form,'small','');
+    const save=add(form,'button','儲存個人資料','primary');
+    const status=add(form,'small','');status.setAttribute('role','status');
     form.onsubmit=async e=>{
       e.preventDefault();
       const value=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value.trim()]));
       if(!value.name){status.textContent='請輸入暱稱';return;}
       store.setItem('guitaid.student',JSON.stringify(value));
-      status.textContent=demo?'暫存中…':'同步中…';
-      if(await cloud.flush()){if(modal.open)student();}
+      save.disabled=true;
+      status.textContent='同步中…';
+      const ok=await cloud.flush();
+      save.disabled=false;
+      if(ok){
+        status.textContent='已儲存個人資料';
+        bio.firstChild.textContent=value.name;
+        info.firstChild.textContent=value.avatar;
+      }
       else status.textContent='尚未同步，請檢查連線或版本衝突。';
     };
+    if(demo){button(body,'回每日任務',student);return;}
+    const tools=add(body,'section','','profile-tools');
+    add(tools,'h3','帳號與設定');
+    add(tools,'p',account?.email||'');
+    const openControl=id=>{modal.close();byId(id).click();};
+    if(!byId('teacherModeOpen').hidden)button(tools,'AI 老師設定',()=>openControl('teacherModeOpen'));
+    button(tools,'重看新手引導',()=>introduction());
+    button(tools,'登出',()=>openControl('logout'));
+  }
+  function student(){
+    const rows=coach.snapshot(),s=growthStats(rows);
+    const profile=readProfile();
+    show((profile.name?profile.name+' · ':'')+'每日任務');
+    if(demo)button(body,'個人中心',personal);
     const goal=profile.goal||rows.find(r=>r.kind==='goal')?.text||'建立練習習慣';
     const minutes=Number(profile.minutes)||10;
     const panel=add(body,'section','','today');
@@ -132,7 +182,7 @@ function openGrowthCenter(client,cloud,demo=null){
       if(!fresh.eligible||fresh.checked)return student();
       check.disabled=true;
       if(M.append(store,{kind:'checkin'}) && await cloud.flush()){
-        if(modal.open)student();
+        if(check.isConnected&&modal.open)student();
       }else check.textContent='尚未同步，請稍後重試';
     },'primary');
     check.disabled=!s.eligible||s.checked;
@@ -165,7 +215,7 @@ function openGrowthCenter(client,cloud,demo=null){
   }
   byId('dailyOpen').hidden=false;
   byId('dailyOpen').onclick=()=>student();
-  byId('growthOpen').onclick=()=>student(true);
+  byId('growthOpen').onclick=personal;
 
   async function classroom(){
     show('教師管理後台');
@@ -217,4 +267,5 @@ function openGrowthCenter(client,cloud,demo=null){
   client.rpc('guitaid_is_teacher').then(({data})=>{
     byId('classOpen').hidden=data!==true;
   });
+  return {firstVisit};
 }

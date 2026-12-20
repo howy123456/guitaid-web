@@ -3,7 +3,7 @@ function learningCloud(client, userId, report) {
   const table = () => client.from('student_learning');
   const own = query => query.eq('user_id', userId);
   const columns = 'user_id,learning_data,updated_at';
-  const keys = {student:'guitaid.student', history: PracticeMemory.HISTORY, chat: PracticeMemory.CHAT,
+  const keys = {intro:'guitaid.intro', student:'guitaid.student', history: PracticeMemory.HISTORY, chat: PracticeMemory.CHAT,
     draft: PracticeMemory.DRAFT, profile: 'guitaid.coach.v1'};
   const names = new Map(Object.entries(keys).map(([name,key])=>[key,name]));
   let data = {}, version, exists = false, pending, timer, stopped = false;
@@ -71,7 +71,7 @@ function learningCloud(client, userId, report) {
     const legacy = [];
     try {
       for (const key of names.keys()) {
-        if (key === keys.student) continue;
+        if (key === keys.student || key === keys.intro) continue;
         const raw = localStorage.getItem(key);
         if (raw && JSON.parse(raw) !== null) legacy.push([key,raw]);
       }

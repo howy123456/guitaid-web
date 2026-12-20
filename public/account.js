@@ -131,7 +131,7 @@
         this.consent=value;
       }
     };
-    await script('coach.js?v=account9');
+    await script('coach.js?v=account10');
     await script('share.js');
     await script('demo-learners.js?v=1');
     if (leaving) return;
@@ -143,7 +143,13 @@
     });
     window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
     el('account').hidden = true;
-    script('growth.js?v=7').then(()=>window.openGrowthCenter(client,cloud)).catch(()=>{
+    script('growth.js?v=8').then(()=>{
+      if(leaving)return;
+      const center=window.openGrowthCenter(client,cloud,null,{email:user.email});
+      const intro=()=>{if(!leaving)center.firstVisit();};
+      if(el('teacherDialog').open)el('teacherDialog').addEventListener('close',intro,{once:true});
+      else intro();
+    }).catch(()=>{
       el('dailyOpen').onclick=el('growthOpen').onclick=()=>alert('個人中心未載入，請重新整理。');
     });
     document.body.classList.remove('locked');

@@ -63,3 +63,15 @@ test('legacy data moves only with consent and successful save',async()=>{
   }
   assert.equal(rows.get('a').learning_data.chat[0].text,'舊紀錄');
 });
+
+test('first visit follows the account across devices without adding practice history',async()=>{
+ const rows=new Map(),a=device(rows,'new');
+ await a.load();
+ a.store.setItem('guitaid.intro','true');
+ assert.ok(await a.flush());
+ const next=device(rows,'new'),other=device(rows,'other');
+ await next.load();await other.load();
+ assert.equal(next.store.getItem('guitaid.intro'),'true');
+ assert.equal(other.store.getItem('guitaid.intro'),null);
+ assert.equal(M.history(next.store).length,0);
+});
