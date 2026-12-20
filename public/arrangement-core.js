@@ -1,22 +1,10 @@
 (function(root){'use strict';const C=root.CoachCore;
-const FRETS={C:[-1,3,2,0,1,0],Db:[-1,4,6,6,6,4],D:[-1,-1,0,2,3,2],Eb:[-1,6,5,3,4,3],E:[0,2,2,1,0,0],F:[-1,-1,3,2,1,1],'F#':[2,4,4,3,2,2],G:[3,2,0,0,0,3],Ab:[4,6,6,5,4,4],A:[-1,0,2,2,2,0],Bb:[-1,1,3,3,3,1],B:[-1,2,4,4,4,2],Cm:[-1,3,5,5,4,3],Dbm:[-1,4,6,6,5,4],Dm:[-1,-1,0,2,3,1],Ebm:[-1,6,8,8,7,6],Em:[0,2,2,0,0,0],Fm:[1,3,3,1,1,1],'F#m':[2,4,4,2,2,2],Gm:[3,5,5,3,3,3],Abm:[4,6,6,4,4,4],Am:[-1,0,2,2,1,0],Bbm:[-1,1,3,3,2,1],Bm:[-1,-1,4,4,3,2]};
+const FRETS={C:[-1,3,2,0,1,0],Db:[-1,4,6,6,6,4],D:[-1,-1,0,2,3,2],Eb:[-1,6,5,3,4,3],E:[0,2,2,1,0,0],F:[-1,-1,3,2,1,1],'F#':[2,4,4,3,2,2],G:[3,2,0,0,0,3],Ab:[4,6,6,5,4,4],A:[-1,0,2,2,2,0],Bb:[-1,1,3,3,3,1],B:[-1,2,4,4,4,2],Cm:[-1,3,5,5,4,3],Dbm:[-1,4,6,6,5,4],Dm:[-1,-1,0,2,3,1],Ebm:[-1,6,8,8,7,6],Em:[0,2,2,0,0,0],Fm:[1,3,3,1,1,1],'F#m':[2,4,4,2,2,2],Gm:[3,5,5,3,3,3],Abm:[4,6,6,4,4,4],Am:[-1,0,2,2,1,0],Bbm:[-1,1,3,3,2,1],Bm:[-1,2,4,4,3,-1]};
 function validChart(chart){return !!chart&&Array.isArray(chart.cells)&&chart.cells.length>0&&chart.cells.length<=3000&&chart.cells.every(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.start>=0&&c.end>c.start&&(/^[A-G](?:b|#)?m?$/.test(c.chord)||c.chord==='?'));}
 function normalized(chord){if(chord==='?')return '?';const m=chord.match(/^([A-G](?:b|#)?)(m?)$/);if(!m||C.PC[m[1]]===undefined)throw Error('請填入大／小和弦，例如 C、Am 或 ?。');return C.KEY_NAMES[C.PC[m[1]]]+m[2];}
 // Pitch-class specifications are deliberately separate from the audio-analysis chart,
 // which still represents detected major/minor chords only.
 const TUNING=[40,45,50,55,59,64];
-const QUALITIES={
-  '':[0,4,7],m:[0,3,7],maj:[0,4,7],M:[0,4,7],
-  '5':[0,7],'6':[0,4,7,9],m6:[0,3,7,9],
-  '7':[0,4,7,10],maj7:[0,4,7,11],M7:[0,4,7,11],m7:[0,3,7,10],mmaj7:[0,3,7,11],
-  dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],aug:[0,4,8],
-  sus:[0,5,7],sus2:[0,2,7],sus4:[0,5,7],'7sus4':[0,5,7,10],
-  add9:[0,4,7,14],madd9:[0,3,7,14],add2:[0,4,7,2],
-  '9':[0,4,7,10,14],maj9:[0,4,7,11,14],M9:[0,4,7,11,14],m9:[0,3,7,10,14],
-  '11':[0,4,7,10,14,17],m11:[0,3,7,10,14,17],
-  '13':[0,4,7,10,14,17,21],maj13:[0,4,7,11,14,17,21],
-  '7b5':[0,4,6,10],'7#5':[0,4,8,10],'7b9':[0,4,7,10,13],'7#9':[0,4,7,10,15]
-};
 const OPEN={
  Cmaj7:[-1,3,2,0,0,0],Dmaj7:[-1,-1,0,2,2,2],Emaj7:[0,2,1,1,0,0],Fmaj7:[-1,-1,3,2,1,0],Gmaj7:[3,2,0,0,0,2],Amaj7:[-1,0,2,1,2,0],
  C7:[-1,3,2,3,-1,3],D7:[-1,-1,0,2,1,2],E7:[0,2,0,1,0,0],F7:[1,-1,1,2,1,-1],G7:[3,2,0,0,0,1],A7:[-1,0,2,0,2,0],B7:[-1,2,1,2,0,2],
@@ -25,15 +13,7 @@ const OPEN={
  Cadd9:[-1,3,2,0,3,3],'G/B':[-1,2,0,0,0,3],'D/F#':[2,-1,0,2,3,2],
  'C/E':[0,3,2,0,1,0],'Am/G':[3,0,2,2,1,0]
 };
-function chordSpec(chord){
- if(typeof chord!=='string')return null;
- const m=chord.replace(/♯/g,'#').replace(/♭/g,'b').match(/^([A-G](?:#|b)?)([^/]*)(?:\/([A-G](?:#|b)?))?$/);
- if(!m||C.PC[m[1]]===undefined||(m[3]&&C.PC[m[3]]===undefined))return null;
- const suffix=m[2].replace(/^M(?=7|9)/,'maj').replace(/\((b[59]|#(?:5|9))\)$/,'$1');
- if(!Object.prototype.hasOwnProperty.call(QUALITIES,suffix))return null;
- const root=C.PC[m[1]],bass=m[3]?C.PC[m[3]]:root,intervals=QUALITIES[suffix];
- return {root,bass,slash:!!m[3],suffix,intervals,tones:[...new Set(intervals.map(i=>C.mod(root+i)).concat(bass))],key:C.KEY_NAMES[root]+suffix+(m[3]?'/'+C.KEY_NAMES[bass]:'')};
-}
+function chordSpec(chord){return C.parseChord(chord);}
 const fingerCache=new Map();
 function generatedFingering(spec){
  // Search short, contiguous, six-string grips. Require every chord tone

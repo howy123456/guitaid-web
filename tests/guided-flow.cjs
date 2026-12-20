@@ -35,6 +35,19 @@ send('Key: C\nFmaj7 C G7 Am7\nC G7 C');await byText('核對吉他譜');await cli
 assert($('#guideCurrent').textContent.includes('Fmaj7'));assert($('#playGuideChord').textContent.includes('播放 Fmaj7'));await click('#playGuideChord');assert($('#guideSoundNotice').textContent.includes('正在播放 Fmaj7'));
 await click('#guideNextPlay');assert(document.querySelector('.guide-fingering'));assert(document.querySelector('.guide-fingering'));
 await click('#guideNextSing');assert($('#lowerVersion'));await click('[data-companion-chord="0"]');assert($('#companionDiagram').innerHTML.includes('svg'));
+// All chord choices in the guided score can be heard and viewed; the first is not special.
+await click('#guideBackPlay');const list=$('#guideChordSelect');assert(list);
+const choices=list.children.filter(x=>x.tagName==='option').map(x=>x.value);
+assert.equal(choices.length,4);
+for(const idx of choices){$('#guideChordSelect').value=idx;$('#guideChordSelect').onchange();await click('#playGuideChord');assert($('#guideSoundNotice').textContent.includes('正在播放'));await click('#guideNextPlay');assert(document.querySelector('.guide-fingering'));}
+await click('#guideNextSing');await click('[data-companion-chord="2"]');assert($('#hearCompanionChord'));await click('#hearCompanionChord');assert($('#playGuideChord'));await click('#playGuideChord');assert($('#guideSoundNotice').textContent.includes('正在播放'));
+// A seven-note chord still has an audio example, but no invented six-string diagram.
+await go('score');$('#scoreInput').value='Key: C\nC13 C G7 Fmaj7';await click('#analyzeScore');await click('#acceptAutoScore');await click('#scoreToPlay');
+assert($('#playGuideChord'));assert($('#guideCurrent').textContent.includes('暫無可靠按法圖'));await click('#playGuideChord');assert($('#guideSoundNotice').textContent.includes('合成和弦音'));
+await click('#guideNextPlay');assert(!document.querySelector('.guide-fingering'));await click('#guideNextSing');assert($('#lowerVersion'));
+// Unsupported chords visibly block confirmation rather than disappearing.
+await go('score');$('#scoreInput').value='Key: C\nC G7\nC99 D99';await click('#analyzeScore');assert($('#content').textContent.includes('先修正原譜'));assert(!$('#acceptAutoScore'));
+console.log('PASS: every score chord selectable; tone-only fallback; unsupported notation blocked with repair path.');
 console.log('PASS: Fmaj7 in a pasted score plays its chord tones and shows a guitar grip.');
 console.log('PASS: conversational beginner, short plan, encouragement, chart paste, voice intent, trial + session summary, reflection and recall.');
 console.log('PASS: persistent beginner actions, direct resume, journal navigation, week and filters.');console.log('PASS: first voice → score → reload → voice reuse → new song and automatic trial direction → skip without fake profile → records.');console.log('PASS: memory dashboard, goal/reflection, context-aware reply and deletion.');console.log('PASS: full demo → recommendation → 4-question lesson → new lesson without corrupting song → F/Bm → personal range validation → scored synthetic mic input → impossible song span → denied mic recovery.');})().catch(e=>{console.error(e);process.exitCode=1});
