@@ -54,7 +54,10 @@ context.GuitAIdConfig={coachEnabled:true,coachApiBase:'https://teacher.example.t
 assert.equal($('#teacherModeOpen').hidden,false);
 await click('#teacherModeOpen');assert($('#teacherDialog').open);
 $('#teacherCodeInput').value='test-code';await click('#teacherEnable');assert($('#teacherDialog').open,'Consent required');
-$('#teacherConsent').checked=true;await click('#teacherEnable');assert(!$('#teacherDialog').open);
+$('#teacherConsent').checked=true;
+context.fetch=async()=>({ok:true,json:async()=>({enabled:false})});await click('#teacherEnable');assert($('#teacherDialog').open);assert($('#teacherDialogStatus').textContent.includes('尚未完成 API 金鑰'));
+context.fetch=async(url)=>{assert.equal(url,'https://teacher.example.test/api/coach/status');return {ok:true,json:async()=>({enabled:true})};};
+await click('#teacherEnable');assert(!$('#teacherDialog').open);
 let modelCalls=0;
 context.fetch=async(url,options)=>{modelCalls++;assert.equal(url,'https://teacher.example.test/api/coach');assert.equal(options.headers.Authorization,'Bearer test-code');let data=JSON.parse(options.body);assert.equal(data.message,'為什麼我一直跟不上節奏？');assert(typeof data.context==='string');assert(!options.body.includes('test-code'));return {ok:true,json:async()=>({reply:'先用四拍慢慢刷一次。我們一起練。'})};};
 send('為什麼我一直跟不上節奏？');await new Promise(resolve=>setImmediate(resolve));assert.equal(modelCalls,1);assert($('#chat').textContent.includes('我們一起練'));

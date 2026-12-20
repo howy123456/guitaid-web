@@ -88,9 +88,21 @@ function setupTeacherMode(){
  teacherModeStatus();if(!TEACHER_AVAILABLE)return;
  button.onclick=()=>{$('#teacherDialog').showModal();$('#teacherCodeInput').value='';$('#teacherConsent').checked=false;$('#teacherDialogStatus').textContent=teacherCode?'目前已啟用。你可以關閉或重新輸入體驗碼。':'啟用前請確認資料使用方式。';};
  $('#teacherClose').onclick=()=>$('#teacherDialog').close();
- $('#teacherEnable').onclick=()=>{
-   const code=$('#teacherCodeInput').value.trim();if(!$('#teacherConsent').checked||code.length<8){$('#teacherDialogStatus').textContent='請勾選同意並輸入至少 8 字元的體驗碼。';return;}
-   teacherRequestId++;teacherBusy=false;teacherCode=code;$('#teacherCodeInput').value='';$('#teacherDialog').close();teacherModeStatus();guideReply('AI 老師模式已開啟。你可以問我吉他和彈唱的問題；音域測量、轉調與練習仍由網站工具處理。');
+ $('#teacherEnable').onclick=async()=>{
+   const field=$('#teacherCodeInput'),code=field.value.trim(),status=$('#teacherDialogStatus'),enable=$('#teacherEnable');
+   if(!$('#teacherConsent').checked||code.length<8){status.textContent='請勾選同意並輸入至少 8 字元的體驗碼。';return;}
+   const attempt=teacherRequestId,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   enable.disabled=true;status.textContent='正在確認 AI 老師服務…';
+   try{
+     const res=await fetch(TEACHER_API+'/api/coach/status',{signal:controller.signal});
+     if(attempt!==teacherRequestId||!$('#teacherDialog').open)return;
+     if(!res.ok)throw Error('status');
+     const data=await res.json();
+     if(attempt!==teacherRequestId||!$('#teacherDialog').open)return;
+     if(data.enabled!==true){status.textContent='後端尚未完成 API 金鑰設定，請暫時使用本機助教。';return;}
+     teacherRequestId++;teacherBusy=false;teacherCode=code;field.value='';$('#teacherDialog').close();teacherModeStatus();guideReply('AI 老師模式已開啟。你可以問我吉他和彈唱的問題；音域測量、轉調與練習仍由網站工具處理。');
+   }catch{if(attempt===teacherRequestId&&$('#teacherDialog').open)status.textContent='目前無法確認 AI 老師服務，請稍後重試或繼續使用本機助教。';}
+   finally{clearTimeout(timer);enable.disabled=false;}
  };
  $('#teacherDisable').onclick=()=>{teacherRequestId++;teacherCode='';teacherBusy=false;$('#teacherCodeInput').value='';$('#teacherDialog').close();teacherModeStatus();guideReply('已關閉 AI 老師，接下來回到本機助教。');};
 }
