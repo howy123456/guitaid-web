@@ -1,0 +1,80 @@
+:root{--forest:#19354d;--accent:#234864;--ink:#1e3548;--white:#fffefa;--line:#e6ded1;--cream:#fff8ed}
+html,body{background:#faf7f0}
+body{background:radial-gradient(ellipse at 6% 0%,#f5e8d6,transparent 48%),radial-gradient(ellipse at 100% 90%,#efe5d6,transparent 46%),#fbf9f5;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif}
+body.locked{display:grid;place-items:center;padding:24px 0;min-height:100dvh}
+#account{width:min(920px,92vw);margin:0 auto;display:grid;grid-template-columns:46% 1fr;border-radius:30px;padding:0;background:#fffefa;box-shadow:0 22px 64px #4c321617;overflow:hidden}
+.acoustic-art{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(140deg,#264963,#10283f);color:#fffaf0;overflow:hidden;padding:35px 0}
+.acoustic-art>*:not(img){margin:0 8%}
+.acoustic-art .acoustic-word{font-size:25px;letter-spacing:-1px;font-weight:750;color:white}
+.acoustic-word span{color:#e8b67c}
+#account .acoustic-art h1{font-size:clamp(23px,3vw,35px);line-height:1.4;letter-spacing:1px;margin-top:36px;color:#fffaf0}
+.acoustic-art p{color:#eed3ac;font-size:16px;padding-top:6px;letter-spacing:2px}
+.acoustic-art img{width:102%;max-width:none;margin:36px 0 0 -1%}
+.acoustic-login{padding:38px clamp(26px,4vw,52px)}
+.acoustic-login>strong{font-size:13px;color:#88512b;letter-spacing:.5px}
+#account h2{margin:10px 0 22px;font-size:27px}
+#account button,#account input{box-sizing:border-box;min-height:46px;border-radius:14px;font-size:16px}
+#account input{background:#faf8f4;border:1px solid #ded7cd;padding:13px 16px}
+#account #submitAuth{background:#193952;font-weight:650;margin:18px 0 6px}
+#account :is(#switchAuth,#forgot){display:inline-block;width:49%;border:0;font-size:14px;margin:0;padding:6px}
+#account .acoustic-login>a{border-top:1px solid #eadfd1;margin-top:10px;font-size:14px}
+#account small{display:block;color:#70675e;line-height:1.7;font-size:12px}
+#account #authMessage:empty{margin:0}
+#journeyShell .brand-mark,#journeyShell .tools-menu>summary,.student-links{border-radius:14px}
+#journeyShell .app-header .brand-ai{color:#955931}
+.student-links button{border-radius:11px}
+#journeyShell .tools-content{border-radius:20px;box-shadow:0 18px 45px #24344520}
+#chatHome .chat-panel{border-radius:24px;border:1px solid #e6ded4;box-shadow:0 12px 42px #3432210d;background:#fffefb}
+#chatHome .chat-title{background:url(acoustic.svg) no-repeat right 6% center / auto 113%,linear-gradient(110deg,#142f46,#254c68);border:none;padding:19px 24px;flex-shrink:0}
+#chatHome .chat-title small{color:#efdfc6;font-size:13px}
+#chatHome .chat-title strong{font-size:19px}
+#chatHome .bot-avatar{border-radius:50%;background:#f6d8ae;color:#17354e}
+#chatHome .chat-memory-status{background:#f6f1e9;color:#594933;border-color:#ebe3d8;padding:10px 23px}
+#chatHome .chat-memory-status:before{background:#aa703d}
+#chatHome #chat{background:#fffefa;padding:22px}
+#chatHome .chat-msg:not(.user){border:1px solid #ebe2d4;background:#f8f4ed;border-radius:20px 20px 20px 5px;padding:16px 18px}
+#chatHome .chat-msg.user{background:#224561;border-color:#224561;border-radius:20px 20px 5px 20px}
+#chatHome .chat-actions button{border-radius:12px;border-color:#e4d9c9;min-height:44px}
+#chatHome .chat-msg:not(.user) .chat-actions button:first-child,#chatHome #chatForm button{background:#1c405e;border-color:#1c405e}
+#chatHome #chatForm{background:#fffefa;border-color:#eee8de;padding:14px 20px 9px}
+#chatHome #chatInput,#chatHome #chatForm button{border-radius:16px}
+#chatHome #chatInput{background:#faf8f4;border-color:#e5dbcd}
+#chatHome .chat-disclaimer{padding:0 20px 12px;color:#665c51}
+.bottom-nav{background:#fffefbf5;border-color:#e5daca;box-shadow:0 -4px 25px #36290d07}
+.nav-item.active{border-top-color:transparent;background:#f0e7d8;color:#193952;border-radius:14px}
+dialog,#journalDialog{border-radius:23px}
+#journeyShell .button{border-radius:13px}
+@media(min-width:761px){.bottom-nav{border-radius:20px 20px 0 0}}
+@media(max-width:760px){
+body.locked{padding:14px 0}
+#account{grid-template-columns:1fr;max-width:460px;border-radius:22px}
+.acoustic-art{position:relative;padding:24px 0}
+.acoustic-art img{position:absolute;width:44%;right:-3%;bottom:8%}
+#account .acoustic-art h1{font-size:clamp(16px,4.4vw,22px);margin-top:12px}
+.acoustic-art .acoustic-word{font-size:20px}
+.acoustic-art p{font-size:12px;letter-spacing:1px}
+.acoustic-art>*:not(img){margin-left:6%}
+.acoustic-login{padding:22px}
+#account h2{margin:3px 0 12px;font-size:23px}
+#chatHome .chat-title{padding:12px 14px;background-size:min(38%,175px) auto,cover;background-position:right 4% center,center}
+#chatHome .chat-title small{font-size:11px}
+#chatHome .chat-title strong{font-size:16px}
+#chatHome .chat-memory-status{padding:8px 14px}
+#chatHome #chat{padding:12px}
+#chatHome .chat-msg:not(.user){padding:11px 12px}
+#chatHome #chatForm{padding:9px 12px 6px}
+#chatHome .chat-disclaimer{padding:0 12px 8px}
+#chatHome .chat-panel{border-radius:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+#account,dialog[open],#chatHome .chat-msg{animation:acoustic-in .24s ease-out}
+button,.nav-item{transition:background-color .18s,box-shadow .18s,transform .18s}
+button:active{transform:scale(.985)}
+@keyframes acoustic-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+#chatHome .chat-transcript{background:#fffefa}
+#chatHome .chat-title>div{min-width:0;max-width:55%}
+#chatHome .chat-title small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:760px){#chatHome .chat-title>div{max-width:42%}}
+@media(min-width:761px){#chatHome .chat-title{background-size:auto 99%,cover}}
+@media(max-width:360px){#chatHome .chat-title{background-size:31% auto,cover}#chatHome .chat-title>div{max-width:47%}}
