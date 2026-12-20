@@ -60,3 +60,28 @@ test('seven local calendar days count completed activities only, including zero 
  assert.deepEqual(M.week(M.history(s),now).map(d=>d.count),[1,0,0,0,0,0,2]);
  assert.equal(new Date(M.week([],now)[6].date).getDate(),20);
 });
+
+test('song library groups actual trials and saved versions without counting drafts as trials',()=>{
+ const s=storage();
+ const v={title:'我的歌',song:{chords:'G Em C D',tonic:7,mode:'major',low:60,high:67},selected:{tonic:5,mode:'major',shift:-2,low:58,high:65},profile:{confirmed:true,source:'manual',low:50,high:65}};
+ assert(M.append(s,{kind:'trial',title:v.title,tonic:5,mode:'major',feeling:'high',version:v},10));
+ assert(M.append(s,{kind:'trial',title:v.title,tonic:4,mode:'major',feeling:'comfortable',version:v},20));
+ assert(M.append(s,{kind:'song',...v},25));
+ assert(M.append(s,{kind:'trial',title:'另一首',tonic:0,mode:'major',feeling:'low'},30));
+ assert(!M.append(s,{kind:'trial',title:'示範歌',tonic:0,mode:'major',feeling:'comfortable',source:'sample'},40));
+ const library=M.songLibrary(M.history(s),{title:'新草稿'});
+ assert.equal(library[0].title,'新草稿');assert.equal(library[0].trials.length,0);assert.equal(library.length,3);
+ const group=library.find(g=>g.title===v.title);assert.equal(group.trials.length,2);assert.equal(group.comfortable,1);assert.equal(group.previous.feeling,'high');assert.equal(group.latest.feeling,'comfortable');assert(group.saved);assert(group.version);
+});
+test('chord goal only remains active until a later matching clear self-report',()=>{
+ const s=storage();
+ M.append(s,{kind:'chord',chord:'F',outcome:'clear'},10);
+ M.append(s,{kind:'goal',text:'練會 F 和弦'},20);
+ assert.equal(M.activeChordGoal(M.history(s)).chord,'F');
+ M.append(s,{kind:'chord',chord:'Bm',outcome:'clear'},30);
+ assert.equal(M.activeChordGoal(M.history(s)).chord,'F');
+ M.append(s,{kind:'chord',chord:'F',outcome:'clear'},40);
+ assert.equal(M.activeChordGoal(M.history(s)),null);
+ M.append(s,{kind:'chord',chord:'F',outcome:'difficulty'},50);
+ assert.equal(M.activeChordGoal(M.history(s)).chord,'F');
+});

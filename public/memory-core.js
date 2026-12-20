@@ -70,6 +70,35 @@ function stats(rows){
     pitch:good.filter(r=>r.kind==='pitch').length,comfortable:good.filter(r=>r.kind==='trial'&&r.feeling==='comfortable').length,
     songs:new Set(good.filter(r=>r.kind==='song').map(r=>r.title)).size};
 }
-const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats,week};
+// Group only recorded song titles. No skill scores are inferred from counts or self-reports.
+function songLibrary(rows,currentDraft=null){
+  const byTitle=new Map();
+  function get(title){
+    const key=typeof title==='string'?title.trim():'';
+    if(!key)return null;
+    if(!byTitle.has(key))byTitle.set(key,{title:key,rows:[],draft:null});
+    return byTitle.get(key);
+  }
+  if(validDraft(currentDraft)){const g=get(currentDraft.title);if(g)g.draft=currentDraft;}
+  for(const row of rows.filter(valid).sort((a,b)=>b.time-a.time)){
+    if(!['song','trial'].includes(row.kind))continue;
+    const group=get(row.title);if(group)group.rows.push(row);
+  }
+  return [...byTitle.values()].map(g=>{
+    const trials=g.rows.filter(r=>r.kind==='trial'), saved=g.rows.find(r=>r.kind==='song')||null;
+    const version=g.rows.find(r=>r.kind==='song'||(r.kind==='trial'&&validVersion(r.version)))||null;
+    return {...g,trials,saved,version,latest:trials[0]||null,previous:trials[1]||null,comfortable:trials.filter(r=>r.feeling==='comfortable').length};
+  }).sort((a,b)=>Number(!!b.draft)-Number(!!a.draft)||(b.rows[0]?.time||0)-(a.rows[0]?.time||0));
+}
+function activeChordGoal(rows){
+  const goal=rows.filter(valid).sort((a,b)=>b.time-a.time).find(r=>r.kind==='goal');
+  if(!goal)return null;
+  const chord=/\bBm\b/i.test(goal.text)?'Bm':/\bF\b/i.test(goal.text)?'F':null;
+  if(!chord)return null;
+  const recent=rows.filter(valid).sort((a,b)=>b.time-a.time).find(r=>r.kind==='chord'&&r.chord===chord&&r.time>=goal.time);
+  if(recent?.outcome==='clear')return null; // a self-report, not verified mastery
+  return {chord,goal};
+}
+const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats,week,songLibrary,activeChordGoal};
 root.PracticeMemory=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

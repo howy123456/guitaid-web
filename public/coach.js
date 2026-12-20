@@ -57,13 +57,37 @@ function restoreDraft(d=M.draft(memoryStorage())){
 }
 function latestVersion(rows=journal()){return rows.find(r=>r.kind==='song'||(r.kind==='trial'&&M.validVersion(r.version)));}
 function showNextStep(){const r=latestVersion(), d=M.draft(memoryStorage()), hasRange=!!recentRange()||!!profile?.confirmed;if(d&&(!r||d.title!==(r.title||r.version?.title))){restoreDraft(d);return;}if(r){resumePractice(r);return;}if(d){restoreDraft(d);return;}goto(hasRange?'pitch':'voice');}
-function nextTaskAction(){
-  const rows=journal(),goal=rows.find(r=>r.kind==='goal');
-  const chord=goal&&(/\bBm\b/i.test(goal.text)?'Bm':/\bF\b/i.test(goal.text)?'F':null);
-  if(chord)return ['開始 '+chord+' 和弦練習',()=>{goto('chords');renderChords(chord)}];
-  if(latestVersion(rows)||M.draft(memoryStorage()))return ['接續我的歌曲',showNextStep];
-  return [profile?.confirmed?'開始跟唱參考音':'先確認舒服聲音',()=>goto(profile?.confirmed?'pitch':'voice')];
+function nextPracticePlan(rows=journal(), draft=M.draft(memoryStorage())){
+  const goal=M.activeChordGoal(rows);
+  const chordTask=(chord,reason)=>({title:'練熟 '+chord+' 和弦',reason,label:'開始 '+chord+' 和弦練習',run:()=>{goto('chords');renderChords(chord)}});
+  if(goal)return chordTask(goal.chord,'你設定的目標：「'+goal.goal.text+'」。先逐弦確認，再試著接到下一個和弦。');
+  const songs=M.songLibrary(rows,draft), current=songs[0];
+  if(current?.draft&&!current.version){
+    const reason=current.draft.scoreConfirmed?(recentRange()?'原譜已確認，接著試唱一句，回報高低感受。':'原譜已確認，下一步找你唱得舒服的範圍。'):'歌名已記住，下一步加入原譜並核對和弦。';
+    return {title:'繼續「'+current.title+'」',reason,label:'接續歌曲草稿',run:()=>restoreDraft(current.draft)};
+  }
+  if(current?.latest&&current.latest.feeling!=='comfortable'&&M.validVersion(current.latest.version)){
+    const trial=current.latest;
+    return {title:'再試唱「'+current.title+'」的一句',reason:'上次 '+keyLabel(trial.tonic,trial.mode)+' 自評'+feelingLabel(trial.feeling)+'。用相同旋律比較一個半音的差異。',label:'接續上次試唱',run:()=>resumePractice(trial)};
+  }
+  const chord=rows.find(r=>r.kind==='chord');
+  if(chord?.outcome==='difficulty')return chordTask(chord.chord,'上次自評換和弦有困難，先不追求速度，練四拍再換。');
+  if(current?.version)return {title:'複習「'+current.title+'」',reason:current.latest?.feeling==='comfortable'?'上次試唱自評唱得舒服。先試同一句，確認今天也合適。':'已有可接續的版本。先試唱同一句並記下感受。',label:'接續我的歌曲',run:()=>resumePractice(current.version)};
+  const pitch=rows.find(r=>r.kind==='pitch'), range=recentRange()||(profile?.confirmed&&profile.source!=='sample'?profile:null);
+  if(pitch&&range){
+    const matching=['low','mid','high'].find(b=>pitch.target===(b==='low'?range.low:b==='high'?range.high:Math.round((range.low+range.high)/2)));
+    if(matching)return {title:'再跟唱 '+C.note(pitch.target),reason:'上次同音偏差 '+Math.round(pitch.error)+' 音分。重唱同一個音，才能比較變化。',label:'開始同音跟唱',run:()=>{profile=range;band=matching;goto('pitch')}};
+  }
+  if(range)return {title:'聽一個音，再跟著唱',reason:'已確認舒服範圍 '+C.note(range.low)+'～'+C.note(range.high)+'。先留下一筆可以比較的跟唱紀錄。',label:'開始跟唱參考音',run:()=>{profile=range;goto('pitch')}};
+  return {title:'認識你的舒服聲音',reason:'先清唱一小段熟悉的旋律，確認你覺得舒服的範圍。不需要先懂樂理。',label:'先確認舒服聲音',run:()=>goto('voice')};
 }
+function runNextPlan(plan){
+  if($('#journalDialog').open)$('#journalDialog').close();
+  resetChatIntent();
+  if(sample){sample=false;profile=recentRange();observed=null;trials=[];clearSongState();}
+  plan.run();
+}
+function nextTaskAction(){const p=nextPracticePlan();return [p.label,()=>runNextPlan(p)];}
 function practiceCoach(){const text={voice:profile?.confirmed?(scoreConfirmed?'這段聲音已確認。接著回到這首歌，先試一句。':'舒服範圍已確認。接著加入歌曲，或跟唱參考音。'):'先輕鬆唱一段，不需要追求極端高低音。',songs:'先預覽歌曲；如果有吉他譜，可以直接加入。',score:scoreConfirmed?(profile?.confirmed?'原譜已核對。接著試唱同一句，依感覺調整。':'原譜已核對。接著確認舒服的聲音。'):'上傳或貼上吉他譜，我會陪你核對和弦，再找適合的版本。',recommend:selected?'先聽、照著彈、唱一句，告訴我高低是否舒服。我會記下每次試唱自評。':scoreConfirmed?'先完成聲音確認，再試唱原譜。':'先加入歌曲和確認聲音，再找可試的彈唱版本。',pitch:'先聽再跟唱。我會比較你同一個參考音的實測偏差。',learn:'我們一次練一個和弦，完成小測驗後會留下紀錄。',chords:'慢慢按，先讓每個音清楚。完成時記下你的自評。'}[page];
   if($('#practiceCoachText'))$('#practiceCoachText').textContent=text||'';if($('#practiceCoachTitle'))$('#practiceCoachTitle').textContent=guideTitle?'正在陪你練「'+guideTitle+'」':'彈唱助教';
 }
@@ -162,11 +186,23 @@ function stopSongCapture(analyze=true){songCaptureId++;songCapturePending=false;
 async function startSongCapture(){if(songCapture||songCapturePending||fileBusy)return;if(!window.isSecureContext||!navigator.mediaDevices?.getDisplayMedia)return songNotice('這個瀏覽器無法分享分頁音訊，請用電腦 Chrome／Edge，或選擇本機音檔。',true);endCapture(false);stopReference();const clean=$('#songClean').checked,id=++songCaptureId;let acquired=null,context=null;try{songCapturePending=true;$('#shareSongTab').disabled=true;$('#stopSongTab').disabled=false;songNotice('請選播放歌曲的瀏覽器分頁，勾選分享分頁音訊；不要分享整個螢幕。');const promise=navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,suppressLocalAudioPlayback:false},systemAudio:'exclude',surfaceSwitching:'exclude'});acquired=await promise;if(id!==songCaptureId){acquired.getTracks().forEach(t=>t.stop());return;}const surface=acquired.getVideoTracks()[0]?.getSettings?.().displaySurface;if(surface&&surface!=='browser')throw Error('請重新選擇「瀏覽器分頁」，不要分享整個螢幕或其他視窗。');if(!acquired.getAudioTracks().length)throw Error('沒有取得歌曲聲音。請重新選擇歌曲分頁，並勾選「分享分頁音訊」。');const Audio=window.AudioContext||window.webkitAudioContext;context=new Audio();await context.resume();if(id!==songCaptureId){acquired.getTracks().forEach(t=>t.stop());context.close().catch(()=>{});return;}const source=context.createMediaStreamSource(acquired),an=context.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;source.connect(an);const now=performance.now(),acc=window.SongCore.accumulator(clean);songCapture={stream:acquired,context,source,acc,timer:null,start:now,last:now};songCapturePending=false;acquired.getTracks().forEach(t=>t.onended=()=>stopSongCapture(true));const raw=new Float32Array(8192),db=new Float32Array(4096),rate=context.sampleRate;$('#songListenStatus').hidden=false;$('#songListenStatus').textContent='正在聽歌曲。請保持播放，回到這頁等約 30 秒；你也可以隨時停止。';songCapture.timer=setInterval(()=>{const c=songCapture;if(!c)return;const now=performance.now(),dt=Math.min(.3,(now-c.last)/1000);c.last=now;an.getFloatTimeDomainData(raw);an.getFloatFrequencyData(db);window.SongCore.consume(c.acc,raw,rate,dt,db);const seconds=Math.floor((now-c.start)/1000);if($('#songListenStatus'))$('#songListenStatus').textContent='正在聽歌曲：'+seconds+' / 30 秒。還沒播放聲音時，不會產生有效結果。';if(seconds>=30)stopSongCapture(true);},120);}catch(e){if(acquired)acquired.getTracks().forEach(t=>t.stop());if(context)context.close().catch(()=>{});if(id!==songCaptureId)return;songCapturePending=false;if($('#shareSongTab'))$('#shareSongTab').disabled=false;if($('#stopSongTab'))$('#stopSongTab').disabled=true;songNotice(e.name==='NotAllowedError'?'未分享分頁聲音。你可以稍後重試，或選本機音檔。':e.message||'無法取得分頁聲音，請改用本機音檔。',true);}}
 async function analyzeSongFile(){if(fileBusy||songCapture||songCapturePending)return;const file=$('#songFile').files?.[0];if(!file)return songNotice('請先選一個音檔。',true);if(file.size>10*1024*1024)return songNotice('請選 10 MB 以內的音檔，建議先裁出 15–60 秒的片段。',true);const clean=$('#songClean').checked,id=++fileAnalysisId;let context;fileBusy=true;$('#analyzeSongFile').disabled=true;songNotice('正在這台裝置讀取音檔，不會上傳…');try{const Audio=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Audio)throw Error('這個瀏覽器不支援離線音檔分析，請換新版 Chrome 或 Safari。');context=new Audio(1,1,22050);const buffer=await context.decodeAudioData(await file.arrayBuffer());if(id!==fileAnalysisId)return;if(buffer.duration>180)throw Error('音檔超過 3 分鐘，請先裁出一段 15–60 秒的片段。');if(buffer.duration<6)throw Error('片段太短，請提供至少 6 秒、建議 15–60 秒的音訊。');const rate=buffer.sampleRate,length=Math.min(buffer.length,Math.floor(rate*60)),hop=Math.floor(rate*.12),channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i)),frame=new Float32Array(4096),acc=window.SongCore.accumulator(clean);for(let at=0;at+frame.length<=length;at+=hop){if(id!==fileAnalysisId)return;for(let j=0;j<frame.length;j++){let v=0;for(const ch of channels)v+=ch[at+j];frame[j]=v/channels.length;}window.SongCore.consume(acc,frame,rate,hop/rate);if(Math.floor(at/hop)%8===0){songNotice('正在分析音檔…'+Math.round(at/length*100)+'%');await new Promise(r=>setTimeout(r,0));}}if(id!==fileAnalysisId)return;songAnalysis={result:window.SongCore.finish(acc),origin:'file',title:file.name};fileBusy=false;renderSongs();songNotice('已分析這個音檔的前 '+Math.round(length/rate)+' 秒；結果不是根據 YouTube 影片名稱猜測。');}catch(e){if(id===fileAnalysisId)songNotice(e.name==='EncodingError'?'無法解碼這個音檔，請試試 WAV 或 MP3 格式。':e.message||'無法分析這個檔案。',true);}finally{if(id===fileAnalysisId){fileBusy=false;if($('#analyzeSongFile'))$('#analyzeSongFile').disabled=false;}}}
 let practiceStep='listen';
+function fitEvidenceHTML(){
+  if(!selected||!profile?.confirmed||!song.chords.trim())return '';
+  const key=keyLabel(selected.tonic,selected.mode), shift=selected.shift;
+  const shiftText=shift===0?'先試原調':(shift<0?'降低 ':'升高 ')+Math.abs(shift)+' 個半音';
+  const known=!selected.preliminary&&!(scoreConfirmed&&!scoreRangeKnown)&&!(importedSong?.origin==='youtube'&&!importedSong.rangeConfirmed)&&[profile.low,profile.high,song.low,song.high,selected.low,selected.high].every(Number.isInteger);
+  const heading='<div class="fit-heading"><div><small>'+ (sample?'示範試唱版本':'本次試唱版本')+'</small><strong>'+esc(key)+'</strong></div><span>'+esc(shiftText)+'</span></div>';
+  if(!known)return '<section class="fit-evidence">'+heading+'<p>目前尚未確認歌曲旋律的最高、最低音。先試唱同一句，再依你的感受微調；這不是依音域算出的推薦。</p></section>';
+  const low=Math.min(profile.low,song.low,selected.low), high=Math.max(profile.high,song.high,selected.high), span=Math.max(1,high-low);
+  const rangeBar=(name,min,max,cls)=>'<div class="fit-row"><span>'+name+'</span><strong>'+C.note(min)+'～'+C.note(max)+'</strong><div class="fit-track" aria-hidden="true"><i class="'+cls+'" style="left:'+((min-low)/span*100)+'%;width:'+((max-min)/span*100)+'%"></i></div></div>';
+  const inside=selected.low>=profile.low&&selected.high<=profile.high;
+  return '<section class="fit-evidence">'+heading+'<div class="fit-ranges">'+rangeBar('你的舒服範圍',profile.low,profile.high,'voice')+rangeBar('原曲旋律',song.low,song.high,'original')+rangeBar('調整後旋律',selected.low,selected.high,'candidate')+'</div><p>'+ (inside?'調整後的旋律範圍落在你確認舒服的範圍內，先唱一句確認。':'此版本超出目前確認的舒服範圍，請先核對範圍或另選歌曲。')+' 音域相符不代表每個音都一定舒服。</p></section>';
+}
 function guidedPracticeHTML(){const known=!!song.chords.trim();if(!known)return '<section class="do-now"><span class="tag">還差一份原譜</span><h3>先加入吉他譜，才知道要按哪個和弦。</h3><p>目前只有歌曲調性候選。加入譜的截圖或 PDF、核對和弦後，我再一步一步帶你彈。</p><button class="button" id="guideGetScore">加入吉他譜圖片／PDF</button></section>';const o=C.accompaniment(song,selected)[0],ch=o.chords[0];let frets;try{frets=window.ArrangementCore.fingering(ch)}catch{}const steps='<div class="practice-steps" aria-label="練習步驟">'+[['listen','聽一下'],['play','彈一下'],['sing','唱一句']].map(([id,label])=>`<span class="${practiceStep===id?'current':''}">${label}</span>`).join('')+'</div>';if(practiceStep==='listen')return steps+`<section class="do-now"><span class="tag">第一步 · 先不用彈</span><h3>按播放，聽第一個和弦。</h3><p>這是你接下來要彈的 ${esc(ch)} 和弦。先聽一下聲音，再看怎麼按。</p><button class="button" id="playGuideChord">播放和弦聲音</button><p id="guideSoundNotice" class="help" role="status">合成的和弦提示音，不是原曲旋律。這一步不錄音。</p><button class="button secondary" id="guideNextPlay">聽完了，教我怎麼按</button></section>`;if(practiceStep==='play')return steps+`<section class="do-now"><span class="tag">第二步 · 拿起吉他</span><h3>按住 ${esc(ch)}，往下刷一下。</h3><p><strong>${o.capo?'先把變調夾夾在第 '+o.capo+' 格。':'這次不用夾變調夾。'}</strong>先只練第一個和弦，不用整首一起彈。</p>${frets?'<div class="chord-diagram guide-fingering"><strong>'+esc(ch)+'</strong>'+practiceDiagram(ch,frets)+'</div><p class="help">× 的弦不彈；○ 不用按。圖上的品數從變調夾重新算起。</p>':'<p class="help">這個和弦暫無內建按法圖，請對照你已確認的原譜按法；若還不熟，可以先只試唱。</p>'}<button class="button" id="guideNextSing">準備好了，換我唱一句</button><button class="text-button" id="guideBackListen">再聽一次和弦</button></section>`;return steps+`<section class="do-now"><span class="tag">第三步 · 只唱一句</span><h3>唱你熟悉的第一句，感覺一下高低。</h3><p>慢慢彈下面的譜，搭配同一句旋律。還無法一起彈唱時，也可以先只唱。每次改高低，都唱同一句比較。</p><p class="tiny">這一步依你回報的感覺調整，不會錄音或自動評分。</p><button class="text-button" id="guideBackPlay">忘記怎麼按？回上一步</button></section>`;}
 
 async function playGuideChord(){stopReference();try{const o=C.accompaniment(song,selected)[0],ch=o.chords[0];let frets;try{frets=window.ArrangementCore.fingering(ch)}catch{}if(!frets){$('#guideSoundNotice').textContent='這個和弦的提示音尚未提供，先照你確認的原譜練。';return;}const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('無法播放');const local=new Audio();reference=local;await local.resume();if(reference!==local)return;referencePlaying=true;const base=local.currentTime;let last;frets.forEach((f,i)=>{if(f<0)return;const osc=local.createOscillator(),g=local.createGain(),start=base+.03*i;osc.type='triangle';osc.frequency.value=C.hz([40,45,50,55,59,64][i]+f+o.capo);g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.07,start+.02);g.gain.linearRampToValueAtTime(0,start+1.8);osc.connect(g);g.connect(local.destination);osc.start(start);osc.stop(start+1.9);last=osc;});if(last)last.onended=()=>{if(reference===local){stopReference();if($('#guideSoundNotice'))$('#guideSoundNotice').textContent='聽完後，彈這個和弦並唱第一句，再回報下面的感覺。';}};$('#guideSoundNotice').textContent='正在播放 '+ch+' 的和弦提示音。';}catch{stopReference();if($('#guideSoundNotice'))$('#guideSoundNotice').textContent='無法播放聲音，請檢查手機音量，或照原譜先彈第一個和弦。';}}
 
-function bindFriendlyRecommendation(){if(!selected)return;const container=$('#recommendResults');if(!container)return;const controls=document.createElement('div');controls.className='friendly-feedback';controls.innerHTML=guidedPracticeHTML()+((practiceStep==='sing'&&song.chords.trim())?'<h3>唱完這一句，感覺怎麼樣？</h3><div class="actions"><button class="button secondary" id="lowerVersion">高音唱不上去</button><button class="button" id="versionFits">這樣唱很舒服</button><button class="button secondary" id="higherVersion">低音唱不清楚</button></div><div id="versionFeedback" class="notice" role="status"></div><button class="text-button" id="sharePractice">複製這次的彈唱練習卡</button>':'');container.prepend(controls);if($('#playGuideChord'))$('#playGuideChord').onclick=playGuideChord;if($('#guideGetScore'))$('#guideGetScore').onclick=()=>goto('score');for(const [id,next]of [['guideNextPlay','play'],['guideNextSing','sing'],['guideBackListen','listen'],['guideBackPlay','play']])if($('#'+id))$('#'+id).onclick=()=>{stopReference();practiceStep=next;renderRecommend();bindRecording();};if(practiceStep!=='sing'||!song.chords.trim())return;function adjust(step){recordTrial(step<0?'high':'low');stopReference();stopPracticeAudio();const next={...selected,tonic:C.mod(selected.tonic+step),shift:selected.shift+step,low:selected.low+step,high:selected.high+step};if((!selected.preliminary&&(next.low<profile.low||next.high>profile.high))||Math.abs(next.shift)>12){$('#versionFeedback').textContent='再往這邊調，會超出你剛剛確認的舒服範圍。先試另一首歌，或回到第一步重新探索。';return;}selected=next;practiceStep='listen';renderRecommend();bindRecording();if($('#guideSoundNotice'))$('#guideSoundNotice').textContent='已'+(step<0?'降低':'升高')+'一點。再聽一次，接著唱剛才同一句比較。';if($('#versionFeedback'))$('#versionFeedback').textContent='已'+(step<0?'降低':'升高')+'一點。下面的和弦與變調夾已更新，再聽一次、唱同一句比較。';}$('#lowerVersion').onclick=()=>adjust(-1);$('#higherVersion').onclick=()=>adjust(1);$('#versionFits').onclick=()=>{practiceWins++;recordTrial('comfortable');offerSave();$('#versionFits').disabled=true;chat('想知道其中一個和弦為什麼這樣換嗎？',false,[['學會一個轉調小步驟',()=>goto('learn')]]);};$('#sharePractice').onclick=async()=>{const o=chartView()||C.accompaniment(song,selected)[0],text='我的 GuitAId 彈唱練習卡\n'+(sample?'（模擬資料體驗）\n':'')+'這次可試：'+keyLabel(selected.tonic,selected.mode)+'\n吉他：'+shapeLabel(o.shape)+'，Capo '+o.capo+' 品\n'+(o.chords.length?'指法和弦：'+o.chords.join(' '):'尚未取得這首歌的和弦譜，只列指法調與變調夾。')+'\n先唱舒服，再慢慢學會。';try{await navigator.clipboard.writeText(text);$('#versionFeedback').textContent='練習卡已複製。你可以自行貼給朋友；網站沒有自動發送。';}catch{$('#versionFeedback').textContent=text;}};}
+function bindFriendlyRecommendation(){if(!selected)return;const container=$('#recommendResults');if(!container)return;const controls=document.createElement('div');controls.className='friendly-feedback';controls.innerHTML=fitEvidenceHTML()+guidedPracticeHTML()+((practiceStep==='sing'&&song.chords.trim())?'<h3>唱完這一句，感覺怎麼樣？</h3><div class="actions"><button class="button secondary" id="lowerVersion">高音唱不上去</button><button class="button" id="versionFits">這樣唱很舒服</button><button class="button secondary" id="higherVersion">低音唱不清楚</button></div><div id="versionFeedback" class="notice" role="status"></div><button class="text-button" id="sharePractice">複製這次的彈唱練習卡</button>':'');container.prepend(controls);if($('#playGuideChord'))$('#playGuideChord').onclick=playGuideChord;if($('#guideGetScore'))$('#guideGetScore').onclick=()=>goto('score');for(const [id,next]of [['guideNextPlay','play'],['guideNextSing','sing'],['guideBackListen','listen'],['guideBackPlay','play']])if($('#'+id))$('#'+id).onclick=()=>{stopReference();practiceStep=next;renderRecommend();bindRecording();};if(practiceStep!=='sing'||!song.chords.trim())return;function adjust(step){recordTrial(step<0?'high':'low');stopReference();stopPracticeAudio();const next={...selected,tonic:C.mod(selected.tonic+step),shift:selected.shift+step,low:selected.low+step,high:selected.high+step};if((!selected.preliminary&&(next.low<profile.low||next.high>profile.high))||Math.abs(next.shift)>12){$('#versionFeedback').textContent='再往這邊調，會超出你剛剛確認的舒服範圍。先試另一首歌，或回到第一步重新探索。';return;}selected=next;practiceStep='listen';renderRecommend();bindRecording();if($('#guideSoundNotice'))$('#guideSoundNotice').textContent='已'+(step<0?'降低':'升高')+'一點。再聽一次，接著唱剛才同一句比較。';if($('#versionFeedback'))$('#versionFeedback').textContent='已'+(step<0?'降低':'升高')+'一點。下面的和弦與變調夾已更新，再聽一次、唱同一句比較。';}$('#lowerVersion').onclick=()=>adjust(-1);$('#higherVersion').onclick=()=>adjust(1);$('#versionFits').onclick=()=>{practiceWins++;recordTrial('comfortable');offerSave();$('#versionFits').disabled=true;chat('想知道其中一個和弦為什麼這樣換嗎？',false,[['學會一個轉調小步驟',()=>goto('learn')]]);};$('#sharePractice').onclick=async()=>{const o=chartView()||C.accompaniment(song,selected)[0],text='我的 GuitAId 彈唱練習卡\n'+(sample?'（模擬資料體驗）\n':'')+'這次可試：'+keyLabel(selected.tonic,selected.mode)+'\n吉他：'+shapeLabel(o.shape)+'，Capo '+o.capo+' 品\n'+(o.chords.length?'指法和弦：'+o.chords.join(' '):'尚未取得這首歌的和弦譜，只列指法調與變調夾。')+'\n先唱舒服，再慢慢學會。';try{await navigator.clipboard.writeText(text);$('#versionFeedback').textContent='練習卡已複製。你可以自行貼給朋友；網站沒有自動發送。';}catch{$('#versionFeedback').textContent=text;}};}
 
 function scanUploadHTML(){return `<section class="scan-entry"><div id="scoreDrop" class="score-drop" tabindex="0" role="region" aria-label="選擇截圖、照片或 PDF"><div class="scan-icon">▧</div><h3>把吉他譜丟進來就好。</h3><p>拖入 PDF、照片或截圖，或直接按 ⌘V／Ctrl+V 貼上截圖。</p><button class="button" type="button" id="pickScoreFile">選擇照片／PDF</button><input id="scoreFiles" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,application/pdf,.pdf,.jpg,.jpeg,.png,.webp" multiple hidden></div><p class="tiny">一次一份 PDF（最多 12 頁），或 6 張圖片，合計 20 MB 以內。不需要先裁切；優先讀取譜上標示的和弦。數字譜、五線譜音符與手寫譜不保證能辨識。</p><div id="scanStatus" class="notice" role="status">${esc(scanStatusText)}</div><button id="cancelScan" class="text-button" ${scanBusy?'':'hidden'}>取消讀譜</button><div id="scanReview">${scanReviewHTML()}</div></section>`;}
 function scanReviewHTML(){if(!scanPages.length)return '';return `<div class="scan-review"><h3>我先讀到這些和弦，你看看有沒有看錯。</h3><p class="help">原圖會保留。圖片辨識可能把 ♯、♭、m 或數字讀錯，這一步需要你核對；不會直接把辨識結果當成正確答案。</p><div class="scan-pages">${scanPages.map((p,i)=>`<article class="scan-page"><div class="scan-page-head"><strong>第 ${i+1} 頁</strong><span class="tiny">${p.method==='text'?'PDF 文字層':'圖片文字辨識'}</span></div><a href="${p.preview}" target="_blank" rel="noopener" title="開啟第 ${i+1} 頁原圖"><img src="${p.preview}" loading="lazy" alt="上傳的吉他譜第 ${i+1} 頁"></a><p class="scan-meta">${p.extract.text.match(/\{capo:\s*(\d+)\}/i)?'我讀到變調夾（Capo）：第 '+p.extract.text.match(/\{capo:\s*(\d+)\}/i)[1]+' 品，請一起核對。':'這頁沒有讀到明確的變調夾標示。'}</p><div class="chord-row">${p.extract.chords.length?p.extract.chords.map(ch=>`<span class="chord-token">${esc(ch)}</span>`).join(''):'<p class="help">這頁還沒有讀到明確的和弦，可能是音符譜或圖片不清楚。</p>'}</div>${p.extract.warnings.length?'<div class="callout warn">'+p.extract.warnings.map(esc).join('<br>')+'</div>':''}</article>`).join('')}</div><details><summary>有字讀錯了，我想修正</summary><label>辨識後的和弦文字<textarea id="scanEdit" rows="7" ${scanBusy?'disabled':''}>${esc(scanDraft)}</textarea></label><p class="tiny">可直接把看錯的和弦改掉。這裡優先整理和弦，沒有重建整張原譜版面；原圖仍在上方。</p><details><summary>查看辨識原始文字</summary><pre class="scan-raw">${esc(scanPages.map((p,i)=>'第 '+(i+1)+' 頁\n'+p.raw).join('\n\n'))}</pre></details></details><div class="actions"><button class="button" id="useScannedScore" ${scanBusy?'disabled':''}>這些和弦看起來正確，繼續</button><button class="text-button" id="clearScan">清除這份譜</button></div><p class="tiny">若沒有讀到和弦，就先不判定調性。清除會移除這次選的檔案預覽；網站沒有把圖片上傳到伺服器。</p></div>`;}
@@ -222,7 +258,12 @@ function updateMemoryStatus(){
   const last=latestVersion(r), goal=r.find(row=>row.kind==='goal'), draftTitle=d?.title, title=draftTitle||last?.title;
   const hasPractice=!!(title||r.length);
   $('#continueActionTitle').textContent=title?'接續上次練習':hasPractice?'今天練什麼':'做一次小練習';
+  const current=M.songLibrary(r,d)[0], activeTrial=current?.latest;
   $('#continueActionDetail').textContent=title?('接著練：'+title):goal?('目標：'+goal.text):hasPractice?'看看今天的練習建議':'音準、聲音、和弦';
+  $('#startSongAction').classList.toggle('journey-action-primary',!hasPractice);
+  $('#continueAction').classList.toggle('journey-action-primary',hasPractice);
+  $('#continueAction').setAttribute('aria-label',title?'接續上次練習：'+title+(activeTrial?'，'+feelingLabel(activeTrial.feeling):''):'今天的練習建議');
+
   el.textContent=sample?'示範模式 · 不記入個人歷程':r.length||n?'已載入 '+r.length+' 筆學習紀錄 · '+n+' 則對話 · 本機':'完成練習後，我會記住你的學習摘要。';
 }
 function restoreDialogue(){
@@ -232,7 +273,10 @@ function restoreDialogue(){
   const trial=rows.find(x=>x.kind==='trial'),goal=rows.find(x=>x.kind==='goal'),pitch=rows.find(x=>x.kind==='pitch');
   let summary=d&&(!r||d.title!==r.title)?'上次你正在準備「'+d.title+'」。':trial?'上次你試唱「'+trial.title+'」：'+feelingLabel(trial.feeling)+'（自評）。':r?'上次收藏了「'+r.title+'」的彈唱版本。':pitch?pitchSummary(pitch,M.comparison(rows,pitch.target)?.previous):recentRange()?'上次已確認你的舒服範圍。':'我們之前聊過彈唱。';
   if(goal)summary+='\n你的目標：'+goal.text;
-  chat('歡迎回來！\n'+summary+'\n今天想接著練，還是換一首歌？',false,[['繼續上次練習',()=>handleChat('繼續上次練習')],['加入新歌曲',()=>handleChat('加入新歌曲')],['查看我的歷程',showJournal]]);
+  const actions=[['繼續上次練習',()=>handleChat('繼續上次練習')],['加入新歌曲',()=>handleChat('加入新歌曲')],['查看我的歷程',showJournal]];
+  const activeGoal=M.activeChordGoal(rows);
+  if(activeGoal){const plan=nextPracticePlan(rows,d);summary+='\n今天可以先練 '+activeGoal.chord+' 和弦。';actions.unshift([plan.label,()=>runNextPlan(plan)]);}
+  chat('歡迎回來！\n'+summary+'\n今天想接著練，還是換一首歌？',false,actions);
 }
 function openMemoryCoach(){if(page!=='chat')goto('chat');else updateMemoryStatus();}
 function reuseRange(){
@@ -252,9 +296,8 @@ function memoryAdvice(){
   if(chord)lines.push('和弦練習：'+chord.chord+'，'+(chord.outcome==='clear'?'自評已清楚發聲三次':'自評換和弦有困難')+'。');
   if(saved)lines.push('已收藏「'+saved.title+'」的舒服版本，可接著練。');
   if(!lines.length)return '你還沒有實際練習紀錄。先確認舒服範圍，或試一次參考音；我會依完成的練習更新建議。';
-  const goalChord=goal&&(/\bBm\b/i.test(goal.text)?'Bm':/\bF\b/i.test(goal.text)?'F':null);
-  const next=goalChord?'依你的目標，先練 '+goalChord+' 的按法與清楚發聲，再練兩個和弦之間的切換。':trial&&trial.feeling!=='comfortable'?'先用同一句旋律微調一個半音，比較舒適度。':chord?.outcome==='difficulty'?'先放慢換和弦，每四拍換一次。':pitch?'再跟唱 '+C.note(pitch.target)+'，比較同一個音的偏差。':saved?'從上次收藏的版本再唱一句。':'今天先練一小段，完成後記下感受。';
-  lines.push('建議下一小步：'+next);
+  const plan=nextPracticePlan(rows);
+  lines.push('建議下一小步：'+plan.title+'。'+plan.reason);
   return lines.join('\n');
 }
 function feelingLabel(feeling){return {high:'高音唱不上去',low:'低音唱不清楚',comfortable:'唱得舒服'}[feeling]||'未記錄';}
@@ -276,9 +319,73 @@ function pitchSummary(row, earlier) {
   const delta=Math.round(earlier.error)-error;
   return first+'。'+(delta===0?'與上次同音的偏差相近。':delta>0?'比上次同音接近 '+delta+' 音分。':'比上次同音多偏離 '+(-delta)+' 音分。');
 }
-function showJournal(){
+const journalSections={overview:'journalOverview',songs:'journalSongs',records:'journalRecords'};
+function selectJournalTab(name='overview'){
+  if(!journalSections[name])name='overview';
+  $('#journalDialog').scrollTop=0;
+  for(const [key,id] of Object.entries(journalSections))$('#'+id).hidden=key!==name;
+  document.querySelectorAll('[data-journal-tab]').forEach(b=>{
+    const active=b.dataset.journalTab===name;b.setAttribute('aria-selected',String(active));b.setAttribute('tabindex',active?'0':'-1');
+  });
+}
+function showJournal(name='overview'){
   renderJournal();
   if(!$('#journalDialog').open)$('#journalDialog').showModal();
+  selectJournalTab(typeof name==='string'?name:'overview');
+}
+function showSongRecords(title){
+  $('#journalFilter').value='song';
+  $('#journalSongFilter').value=title;
+  renderJournal();selectJournalTab('records');
+}
+function renderSongLibrary(rows){
+  const library=M.songLibrary(rows,M.draft(memoryStorage())), body=$('#songLibrary');
+  body.replaceChildren();
+  if(!library.length){const empty=document.createElement('p');empty.className='library-empty';empty.textContent='先加入第一首想唱的歌。完成試唱後，這裡會保留你的調性與感受。';body.append(empty);return library;}
+  for(const group of library){
+    const item=document.createElement('article');item.className='song-card';
+    const head=document.createElement('div');head.className='song-card-head';
+    const text=document.createElement('div'), title=document.createElement('h3'), meta=document.createElement('p');
+    title.textContent=group.title;meta.textContent=group.trials.length?'試唱 '+group.trials.length+' 次 · 舒服 '+group.comfortable+' 次（自評）':group.saved?'有收藏版本，尚無試唱自評':group.draft?.scoreConfirmed?'已核對原譜，尚未試唱':'已加入歌名，等待原譜';
+    text.append(title,meta);
+    const mark=document.createElement('span');mark.className='song-card-state';mark.textContent=group.saved?'已收藏':group.draft?'目前歌曲':'練過';
+    head.append(text,mark);item.append(head);
+    const latest=document.createElement('div');latest.className='song-card-latest';
+    if(group.latest){latest.textContent='最近試唱｜'+keyLabel(group.latest.tonic,group.latest.mode)+' · '+feelingLabel(group.latest.feeling)+(group.latest.capo==null?'':' · Capo '+group.latest.capo);}
+    else if(group.saved)latest.textContent='收藏版本｜'+keyLabel(group.saved.selected.tonic,group.saved.song.mode);
+    else latest.textContent=group.draft?.scoreConfirmed?'下一步：確認舒服範圍或試唱':'下一步：加入吉他譜';
+    item.append(latest);
+    if(group.previous){
+      const comparison=document.createElement('p');comparison.className='song-card-comparison';
+      comparison.textContent='前一次：'+keyLabel(group.previous.tonic,group.previous.mode)+' · '+feelingLabel(group.previous.feeling)+' → 這一次：'+keyLabel(group.latest.tonic,group.latest.mode)+' · '+feelingLabel(group.latest.feeling)+'（自評）';
+      item.append(comparison);
+    }
+    const actions=document.createElement('div');actions.className='actions song-card-actions';
+    if(group.version||group.draft){
+      const resume=document.createElement('button');resume.className='button';resume.textContent='接著練';
+      resume.onclick=()=>{
+        const existing=M.draft(memoryStorage());
+        if(existing&&existing.title!==group.title&&!confirm('切換歌曲將取代目前的歌曲草稿，完成的練習及收藏仍會保留。繼續嗎？'))return;
+        $('#journalDialog').close();
+        if(group.version){resumePractice(group.version);keepDraft();}else restoreDraft(group.draft);
+      };
+      actions.append(resume);
+    }
+    if(group.saved&&group.version!==group.saved){
+      const saved=document.createElement('button');saved.className='button secondary';saved.textContent='使用收藏版本';
+      saved.onclick=()=>{
+        const existing=M.draft(memoryStorage());
+        if(existing&&existing.title!==group.title&&!confirm('切換歌曲將取代目前的歌曲草稿，完成的練習及收藏仍會保留。繼續嗎？'))return;
+        resumePractice(group.saved);keepDraft();
+      };
+      actions.append(saved);
+    }
+    if(group.rows.length){
+      const records=document.createElement('button');records.className='button secondary';records.textContent='試唱與收藏紀錄';records.onclick=()=>showSongRecords(group.title);actions.append(records);
+    }
+    item.append(actions);body.append(item);
+  }
+  return library;
 }
 function renderJournal(){
   const rows=journal(), body=$('#journalRows'), counts=M.stats(rows);
@@ -301,6 +408,12 @@ function renderJournal(){
   $('#journalGoalSummary').textContent=goal?goal.text:'尚未設定目標';
   $('#journalReflectionSummary').textContent=reflection?reflection.text:'尚未記下困難或感受';
   $('#journalAdvice').textContent=memoryAdvice();
+  const plan=nextPracticePlan(rows);$('#nextTaskTitle').textContent=plan.title;$('#nextTaskReason').textContent=plan.reason;
+  $('#nextTaskStart').textContent=plan.label;$('#nextTaskStart').onclick=()=>runNextPlan(plan);
+  const library=renderSongLibrary(rows), songSelect=$('#journalSongFilter'), oldSong=songSelect.value;
+  songSelect.innerHTML='<option value="">全部歌曲</option>'+library.filter(g=>g.rows.length).map(g=>'<option value="'+esc(g.title)+'">'+esc(g.title)+'</option>').join('');
+  songSelect.value=library.some(g=>g.title===oldSong&&g.rows.length)?oldSong:'';
+
   const targets=[...new Set(rows.filter(r=>r.kind==='pitch').map(r=>r.target))];
   const previous=Number($('#pitchHistoryTarget').value);
   $('#pitchHistoryTarget').innerHTML=targets.length?targets.map(t=>'<option value="'+t+'">'+C.note(t)+'</option>').join(''):'<option value="">尚無實測</option>';
@@ -310,7 +423,9 @@ function renderJournal(){
   body.replaceChildren();
   const filters={song:['song','trial'],pitch:['pitch'],range:['range'],skill:['chord','lesson'],reflection:['goal','reflection']};
   const filter=filters[$('#journalFilter').value];
-  const visible=rows.filter(row=>!filter||filter.includes(row.kind));
+  const bySong=$('#journalFilter').value==='song';$('#journalSongFilterLabel').hidden=!bySong;
+  const chosen=bySong?songSelect.value:'';
+  const visible=rows.filter(row=>(!filter||filter.includes(row.kind))&&(!chosen||row.title?.trim()===chosen));
   $('#journalFilterSummary').textContent='顯示 '+visible.length+' 筆紀錄，共 '+rows.length+' 筆。';
   if(!visible.length)body.textContent=rows.length?'目前沒有這類紀錄。可選擇全部紀錄。':'還沒有練習紀錄。完成一次跟唱、試唱或和弦練習即可開始累積。';
   visible.forEach(row=>{const i=rows.indexOf(row);
@@ -402,6 +517,16 @@ $('#continueAction').onclick=()=>{
 };
 $('#journalNav').onclick=showJournal;
 $('#journalFilter').onchange=renderJournal;
+$('#journalSongFilter').onchange=renderJournal;
+$('#libraryStartSong').onclick=()=>{$('#journalDialog').close();goto('chat');resetChatIntent();handleChat('我有想唱的歌');};
+document.querySelectorAll('[data-journal-tab]').forEach(b=>{
+  b.onclick=()=>selectJournalTab(b.dataset.journalTab);
+  b.addEventListener('keydown',e=>{
+    const names=Object.keys(journalSections), i=names.indexOf(b.dataset.journalTab);
+    const j=e.key==='ArrowRight'?(i+1)%names.length:e.key==='ArrowLeft'?(i+names.length-1)%names.length:e.key==='Home'?0:e.key==='End'?names.length-1:-1;
+    if(j<0)return;e.preventDefault();selectJournalTab(names[j]);document.querySelector('[data-journal-tab="'+names[j]+'"]').focus?.();
+  });
+});
 $('#journalOpen').onclick=showJournal;
 $('#journalClose').onclick=()=>$('#journalDialog').close();
 $('#pitchHistoryTarget').onchange=renderPitchHistory;
