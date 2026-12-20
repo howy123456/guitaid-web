@@ -11,7 +11,7 @@ let scanPages=[],scanDraft='',scanStatusText='',scanBusy=false,scanJobId=0,scanW
 let capture=null,requestId=0,pending=false,micStream=null,ctx=null,source=null,analyser=null,interval=null,reference=null,referencePlaying=false;
 let captureDialogue=false, dialogueSaveFailed=false;
 function memoryStorage(){try{return window.localStorage;}catch{return null;}}
-function chat(text,user=false,actions=[]){if(captureDialogue&&!sample&&!M.appendMessage(memoryStorage(),user?'user':'assistant',text))dialogueSaveFailed=true;const row=document.createElement('div');row.className='chat-msg'+(user?' user':'');row.textContent=text;for(const [label,fn]of actions){const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.append(b)}$('#chat').append(row);$('#chat').scrollTop=$('#chat').scrollHeight;}
+function chat(text,user=false,actions=[]){if(captureDialogue&&!sample&&!M.appendMessage(memoryStorage(),user?'user':'assistant',text))dialogueSaveFailed=true;const row=document.createElement('div');row.className='chat-msg'+(user?' user':'');const copy=document.createElement('div');copy.className='chat-copy';copy.textContent=text;row.append(copy);if(actions.length){const group=document.createElement('div');group.className='chat-actions';for(const [label,fn]of actions){const b=document.createElement('button');b.textContent=label;b.onclick=fn;group.append(b)}row.append(group)}$('#chat').append(row);$('#chat').scrollTop=$('#chat').scrollHeight;}
 function notice(text,error=false){const el=$('#notice');if(el){el.textContent=text;el.classList.toggle('error',error);}}
 function noteOptions(value,min=36,max=86){return Array.from({length:max-min+1},(_,i)=>`<option value="${min+i}" ${min+i===value?'selected':''}>${C.note(min+i)}</option>`).join('');}
 function keyOptions(value){return C.KEY_NAMES.map((n,i)=>`<option value="${i}" ${i===value?'selected':''}>${n}</option>`).join('');}
@@ -149,7 +149,8 @@ function recordTrial(feeling){
 }
 function updateJournalEntry(){
   const rows=journal(), latest=rows.find(r=>r.kind==='song'), counts=M.stats(rows);
-  $('#journalSummary').textContent=counts.days+' 天練習 · '+counts.pitch+' 次實測跟唱';
+  $('#homeDays').textContent=String(counts.days);
+  $('#homePitch').textContent=String(counts.pitch);
   const pitch=rows.find(r=>r.kind==='pitch'), delta=pitch?M.comparison(rows,pitch.target):null;
   $('#journalTrend').textContent=delta?.previous?C.note(pitch.target)+' 同音偏差'+(delta.delta>0?'減少 '+delta.delta+' 音分':delta.delta<0?'增加 '+(-delta.delta)+' 音分':'與上次相近'):latest?'收藏：'+latest.title:pitch?'已建立第一筆同音紀錄':'完成跟唱後，就能比較音準變化';
   $('#journalCount').textContent=counts.activities?counts.activities+' 筆活動':'尚未練習';
