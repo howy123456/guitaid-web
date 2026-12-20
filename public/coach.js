@@ -54,24 +54,40 @@ function nextHint(t){
 }
 document.addEventListener('pointerdown',()=>{if(sessionMark!==null)sessionTouch();});
 document.addEventListener('keydown',()=>{if(sessionMark!==null)sessionTouch();});
-// Optional language-model teacher. The client never holds an OpenAI API key.
+// Optional language-model teacher. The client never holds the Gemini API key.
 const TEACHER_AVAILABLE=window.GuitAIdConfig?.coachEnabled===true;
 const TEACHER_API=window.GuitAIdConfig?.coachApiBase||'';
 let teacherCode='',teacherBusy=false,teacherRequestId=0;
 function teacherModeStatus(){
  const el=$('#teacherModeStatus');if(el)el.textContent=teacherCode?(teacherBusy?'AI 老師思考中…':'AI 老師已啟用 · 可在設定關閉'):'本機情境助教';
 }
+window.growthCoach = {
+  snapshot(){ sessionTick(); sessionSave(); sessionStart(); return journal(); },
+  start(step){ goto(step); },
+  async plan(summary, fallback){
+    if(sample) return '請先退出示範，再使用個人化教學。';
+    if(teacherBusy) return 'AI 老師正在回答，請稍後再試。';
+    goto('chat');
+    if(!teacherCode){
+      guideReply('今日建議（本機助教）\n'+fallback, TEACHER_AVAILABLE ? [['啟用 AI 老師',()=>$('#teacherModeOpen').click()]] : []);
+      return;
+    }
+    const question='請根據我的程度、目標和練習紀錄安排今天的彈唱練習，列出時間分配、具體動作和自我檢查方式。';
+    M.appendMessage(memoryStorage(),'user',question);chat(question,true);
+    await teacherReply(question,fallback,[],summary);
+  }
+};
 function teacherContext(){
  const rows=journal(),r=personalRange(),pitch=rows.find(x=>x.kind==='pitch'),goal=rows.find(x=>x.kind==='goal'),reflection=rows.find(x=>x.kind==='reflection');
  return [r?'使用者確認舒服範圍 '+rangeText(r):'尚無確認音域',pitch?'最近實測 '+C.note(pitch.target)+'，偏差 '+Math.round(pitch.error)+' 音分':'尚無實測跟唱',
  guideTitle?'目前歌曲：'+guideTitle.slice(0,80):'',goal?'近期目標（自述）：'+goal.text.slice(0,100):'',reflection?'近期練習感受（自述）：'+reflection.text.slice(0,100):''].filter(Boolean).join('；').slice(0,500);
 }
-async function teacherReply(question,fallback,actions=[]){
+async function teacherReply(question,fallback,actions=[],summary=""){
  if(!TEACHER_AVAILABLE||!teacherCode||sample||question.length>800||teacherBusy||/\n|https?:\/\/|\[[A-G][^\]]*\]|^(?:[A-G][#b]?[A-Za-z0-9+#/()-]*[ |]+){2}|(?:API[ _-]?KEY|密碼|金鑰)/i.test(question)){chat(fallback,false,actions);return;}
  const before=teacherRequestId,code=teacherCode;teacherBusy=true;teacherModeStatus();
  try{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10500);let res;
-   try{res=await fetch(TEACHER_API+'/api/coach',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify({message:question,context:teacherContext()}),signal:ctrl.signal});}finally{clearTimeout(timer);}
+   try{res=await fetch(TEACHER_API+'/api/coach',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify({message:question,context:[summary,teacherContext()].filter(Boolean).join('；').slice(0,600)}),signal:ctrl.signal});}finally{clearTimeout(timer);}
    if(before!==teacherRequestId)return;
    if(!res.ok)throw Error(String(res.status));
    const data=await res.json();if(before!==teacherRequestId)return;
@@ -86,7 +102,7 @@ async function teacherReply(question,fallback,actions=[]){
 function setupTeacherMode(){
  const button=$('#teacherModeOpen');if(!button)return;button.hidden=!TEACHER_AVAILABLE;
  teacherModeStatus();if(!TEACHER_AVAILABLE)return;
- button.onclick=()=>{$('#teacherDialog').showModal();$('#teacherCodeInput').value='';$('#teacherConsent').checked=false;$('#teacherDialogStatus').textContent=teacherCode?'目前已啟用。你可以關閉或重新輸入體驗碼。':'啟用前請確認資料使用方式。';};
+ button.onclick=()=>{document.querySelectorAll('.tools-menu').forEach(d=>d.open=false);$('#teacherDialog').showModal();$('#teacherCodeInput').value='';$('#teacherConsent').checked=false;$('#teacherDialogStatus').textContent=teacherCode?'目前已啟用。你可以關閉或重新輸入體驗碼。':'啟用前請確認資料使用方式。';};
  $('#teacherClose').onclick=()=>$('#teacherDialog').close();
  $('#teacherEnable').onclick=async()=>{
    const field=$('#teacherCodeInput'),code=field.value.trim(),status=$('#teacherDialogStatus'),enable=$('#teacherEnable');
@@ -644,7 +660,7 @@ function renderJournal(){
   visible.forEach(row=>{const i=rows.indexOf(row);
     const item=document.createElement('article'), date=document.createElement('small'), title=document.createElement('strong');
     date.textContent=new Date(row.time).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    const labels={
+    const labels={checkin:()=> '完成每日打卡',
       session:()=> '練習時段｜'+(row.title||'聲音／技巧練習')+' · '+durationText(row.activeSeconds)+' · 試唱 '+row.trials+' 次 · 調 Key '+row.adjustments+' 次 · '+(row.status==='finished'?'已結束':'尚未結束'),
       song:()=> '收藏版本｜'+row.title+' · '+keyLabel(row.selected.tonic,row.song.mode),
       pitch:()=>pitchSummary(row,rows.slice(i+1).find(r=>r.kind==='pitch'&&r.target===row.target)),

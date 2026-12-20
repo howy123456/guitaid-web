@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-// Only local, structured evidence. Existing v1 journal rows remain readable.
+// Structured practice evidence. Existing v1 journal rows remain readable.
 const HISTORY='guitaid.practice-history.v1', CHAT='guitaid.chat-memory.v1', DRAFT='guitaid.song-draft.v1';
 const finite=Number.isFinite;
 const midi=n=>Number.isInteger(n)&&n>=0&&n<=127;
@@ -32,6 +32,7 @@ function valid(row){
     case 'trial':return typeof row.title==='string'&&['high','low','comfortable'].includes(row.feeling)&&Number.isInteger(row.tonic)&&['major','minor'].includes(row.mode);
     case 'chord':return ['F','Bm'].includes(row.chord)&&['clear','difficulty'].includes(row.outcome);
     case 'lesson':return Number.isInteger(row.questions)&&row.questions>0;
+    case 'checkin':return true;
     case 'goal':case 'reflection':return typeof row.text==='string'&&row.text.trim().length>0;
     default:return false;
   }

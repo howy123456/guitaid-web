@@ -116,7 +116,7 @@
     await cloud.migrate(user.email);
     if (leaving) return;
     window.learningStore = cloud.store;
-    await script('coach.js?v=cloud1');
+    await script('coach.js?v=cloud4');
     await script('share.js');
     await script('demo-learners.js?v=1');
     if (leaving) return;
@@ -128,6 +128,9 @@
     });
     window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
     el('account').hidden = true;
+    script('growth.js?v=4').then(()=>window.openGrowthCenter(client,cloud)).catch(()=>{
+      el('growthOpen').onclick=()=>alert('個人中心未載入，請重新整理。');
+    });
     document.body.classList.remove('locked');
   } catch {
     message.textContent = '無法載入帳號或練習資料，請檢查網路後重試。';

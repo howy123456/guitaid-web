@@ -1,0 +1,32 @@
+.tools-content{max-height:72dvh;overflow-y:auto}
+#classOpen[hidden],#dailyOpen[hidden]{display:none}
+#dailyOpen{align-self:center;border:0;background:transparent;color:#285477;font:inherit;font-size:13px;cursor:pointer;padding:4px 12px;flex:none}
+#growth{width:min(94vw,620px);max-height:88dvh;border:0;border-radius:24px;padding:0;background:#fffaf3;color:#253d50;box-shadow:0 16px 70px #172b4055;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#growth::backdrop{background:#132b415e;backdrop-filter:blur(3px)}
+#growth header{display:flex;position:sticky;top:0;background:#fffaf3;justify-content:space-between;align-items:center;border-bottom:1px solid #ded7cb;padding:12px 20px;z-index:1}
+#growth h2{font-size:21px;margin:0}
+#growth h3{font-size:19px;margin:24px 0 8px}
+#growth h4{font-size:14px;margin:18px 0 8px}
+#growth p{line-height:1.65;font-size:15px;margin:8px 0 14px}
+#growth small{font-size:12px;color:#486274}
+.growthBody{padding:16px clamp(14px,4vw,26px) 28px}
+#growth details,#growth .today{border-radius:16px;background:white;padding:16px;margin-bottom:12px;border:1px solid #ece4d8}
+#growth summary{cursor:pointer;font-weight:650;font-size:15px}
+#growth input,#growth select{display:block;width:100%;background:white;font:inherit;border:1px solid #bfcdd2;border-radius:10px;padding:10px;margin:6px 0 12px}
+#growth label{display:block;margin-top:14px}
+#growth button{border:none;border-radius:12px;padding:11px 15px;cursor:pointer;background:#e8eff1;color:#234660;font:inherit;font-weight:600;font-size:14px}
+#growth button.primary{color:white;background:#245477;margin:10px 0}
+#growth button:disabled{opacity:.58;cursor:default}
+#growth .today{background:#e8f0f2;border:none}
+#growth .today h3{margin-top:6px}
+#growth .task{display:block;width:100%;text-align:left;background:white;margin:6px 0}
+#growth progress{width:100%;accent-color:#22756b}
+#growth .bars{display:flex;align-items:end;min-height:120px;gap:4px;border-radius:14px;background:white;padding:12px 6px;margin-bottom:8px;overflow-x:auto}
+#growth .bars div{flex:1;text-align:center;min-width:30px}
+#growth .bars small{white-space:nowrap;font-size:11px}
+#growth .bars i{display:block;margin:5px auto;background:#477797;width:62%;border-radius:5px 5px 0 0}
+#growth .bars i:hover{background:#b97a49}
+#growth .badges{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#growth .badges div{background:#eeeae5;padding:12px;border-radius:12px;font-weight:650;color:#64707a}
+#growth .badges .earned{background:#ffebbd;color:#825113}
+#growth .badges small{display:block;margin-top:5px;font-weight:400}
