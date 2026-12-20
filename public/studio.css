@@ -38,7 +38,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .brand-ai{color:var(--accent)}
 .top-actions{gap:10px}
 .pill{background:var(--white);color:var(--green);border-color:#d7ddd0;min-height:40px;border-radius:12px;padding:8px 14px;font-size:13px;font-weight:650}
-.tools-menu>summary{background:#e9ede2;color:var(--forest);border:1px solid #dce3d3;border-radius:13px;letter-spacing:1px}
+.tools-menu>summary{background:#e9ede2;color:var(--forest);border:1px solid #dce3d3;border-radius:13px;letter-spacing:0;font-size:16px;padding:0}
 .tools-content{background:var(--white);box-shadow:0 12px 40px #223b271c}
 .tools-content button{background:var(--white)}
 .tools-content button:hover{background:#edf1e7}
@@ -178,7 +178,7 @@ label,summary{color:#526454}
   .shell[data-stage="chat"] .home-progress-footer{flex-direction:column;align-items:stretch}
   .shell[data-stage="chat"] .home-progress #journalOpen{width:100%;justify-content:space-between}
   .shell[data-stage="chat"] #chatHome{grid-column:2;margin:0}
-  .shell[data-stage="chat"] #chatHome .chat-panel{height:clamp(520px,calc(100dvh - 172px),760px)}
+  .shell[data-stage="chat"] #chatHome .chat-panel{height:clamp(520px,calc(100dvh - 205px),760px)}
   #chatHome .chat-msg{max-width:min(95%,540px)}
   .bottom-nav{bottom:13px;border-radius:20px;border:1px solid #e1e2d5;padding:7px;max-width:680px}
 }
