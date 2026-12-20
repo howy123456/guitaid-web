@@ -510,3 +510,17 @@ label,summary{color:#635b50}
  .score-entry .compact-drop{gap:7px;padding:9px}
  .score-entry .compact-drop .button{padding:8px 10px}
 }
+
+/* Keep the playable chord preview and capo with the trial actions. */
+#recommendResults .trial-sheet{padding:8px 12px;margin:8px 0;background:#fffdf8;border-radius:6px}
+#recommendResults .trial-sheet .sheet-heading{padding:0 0 4px;margin:0 0 4px}
+#recommendResults .trial-sheet .sheet-heading strong{font-size:13px;color:#526577}
+#recommendResults .trial-sheet .score-line{font-size:14px;line-height:1.5;margin:3px 0}
+#recommendResults .trial-sheet .lyric-line{font-size:14px;line-height:1.5;margin:5px 0;row-gap:5px}
+#recommendResults .trial-sheet .lyric-phrase b{font-size:14px;line-height:1.4}
+#recommendResults .trial-sheet details{margin:5px 0 0;font-size:13px;padding:5px 0;background:none;border:0}
+#recommendResults .friendly-feedback:has(.trial-sheet)>.actions>.button{grid-column:auto!important;grid-row:auto!important;width:100%;order:initial!important}
+#recommendResults .friendly-feedback:has(.trial-sheet) .fit-evidence{gap:5px;padding:9px 11px}
+#recommendResults .friendly-feedback:has(.trial-sheet) .fit-heading strong{font-size:23px}
+#recommendResults .friendly-feedback:has(.trial-sheet)>h3{margin:8px 0 5px}
+#recommendResults .friendly-feedback:has(.trial-sheet) #guideBackListen,#recommendResults .friendly-feedback:has(.trial-sheet) #sharePractice{display:inline-block;font-size:12px;margin:2px 8px 2px 0}
