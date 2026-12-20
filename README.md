@@ -119,4 +119,4 @@ GitHub Pages 可直接發布此專案根目錄；根目錄 `index.html` 會開�
 
 資料庫管理者套用 supabase/migrations/20261221000100_guitaid_class.sql 一次。從 Authentication → Users 核對雙方的 UID，在 Table Editor → guitaid_roster 新增一列，teacher_id 填教師 UID，student_id 填該名學生 UID。每組師生一列。刪除對應列即可撤銷後續存取。一般帳號無權修改指派。
 
-教師重新整理後從「••• → 教師管理後台」搜尋與展開已指派學生，點重新整理取得最新進度。唯讀 RPC guitaid_class 只傳回指派學生的 UID、暱稱、程度、目標與練習數據，不提供電子郵件、對話、反思、原始樂譜或錄音。沒有名單時不顯示教師入口。
+教師重新整理後從「••• → 教師管理後台」搜尋與展開已指派學生，點重新整理取得最新進度。唯讀 RPC guitaid_class 只傳回指派學生的 UID、暱稱、程度、目標與練習數據，不提供電子郵件、對話、反思、原始樂譜或錄音。套用 20261221000200_guitaid_teachers.sql 後，管理者也可在 guitaid_teachers 加入教師的 user_id，讓沒有學生的教師先進入空白後台。學生資料仍依 guitaid_roster 配對授權。

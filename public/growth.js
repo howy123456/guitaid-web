@@ -194,12 +194,12 @@ function openGrowthCenter(client,cloud){
         if(!trials.length)add(item,'small','尚無試唱紀錄');
         for(const t of trials)add(item,'p',dayLabel(t.time)+' '+(t.title||'未命名')+' · '+({high:'偏高',low:'偏低',comfortable:'舒服'})[t.feeling]);
       }
-      if(!roster.children.length)add(roster,'p','沒有符合的學生。');
+      if(!roster.children.length)add(roster,'p',list.length?'沒有符合的學生。':'目前尚未指派學生。學生註冊後，請由管理者在 Supabase 的 guitaid_roster 建立師生配對。');
     };
     filter.oninput();
   }
   byId('classOpen').onclick=classroom;
-  client.rpc('guitaid_class').select('student_id').limit(1).then(({data})=>{
-    byId('classOpen').hidden=!data?.length;
+  client.rpc('guitaid_is_teacher').then(({data})=>{
+    byId('classOpen').hidden=data!==true;
   });
 }

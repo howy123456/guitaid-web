@@ -128,7 +128,7 @@
     });
     window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
     el('account').hidden = true;
-    script('growth.js?v=4').then(()=>window.openGrowthCenter(client,cloud)).catch(()=>{
+    script('growth.js?v=5').then(()=>window.openGrowthCenter(client,cloud)).catch(()=>{
       el('growthOpen').onclick=()=>alert('個人中心未載入，請重新整理。');
     });
     document.body.classList.remove('locked');
