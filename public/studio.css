@@ -273,6 +273,7 @@ label,summary{color:#635b50}
 .week-day small{font-size:12px;color:#6c6154}
 .week-day strong{font:600 22px/1 Georgia,serif;color:#315b82}
 .week-day span{font-size:10px;white-space:nowrap;color:#635d55}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 .nav-journal{color:#315b82}
 #journalFilter{width:100%}
 @media(max-width:600px){
@@ -287,7 +288,7 @@ label,summary{color:#635b50}
  .shell[data-stage="chat"] .home-progress .home-trend{display:none}
  .shell[data-stage="chat"] .home-progress #journalOpen{min-height:40px}
  #chatHome{margin-top:8px}
- #chatHome .chat-panel{height:clamp(455px,calc(100dvh - 198px),720px)}
+ #chatHome .chat-panel{height:clamp(410px,calc(100dvh - 248px),720px)}
  .journey-actions{padding:8px 10px;gap:6px}
  .journey-action{min-height:54px;padding:8px;gap:6px}
  .journey-action strong{font-size:13px}
