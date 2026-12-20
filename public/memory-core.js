@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 // Only local, structured evidence. Existing v1 journal rows remain readable.
-const HISTORY='guitaid.practice-history.v1', CHAT='guitaid.chat-memory.v1';
+const HISTORY='guitaid.practice-history.v1', CHAT='guitaid.chat-memory.v1', DRAFT='guitaid.song-draft.v1';
 const finite=Number.isFinite;
 const midi=n=>Number.isInteger(n)&&n>=0&&n<=127;
 function read(storage,key){
@@ -11,6 +11,17 @@ function read(storage,key){
   if(!Array.isArray(rows))throw Error('Invalid stored history');
   return rows;
 }
+const key=n=>Number.isInteger(n)&&n>=0&&n<12;
+const mode=m=>['major','minor'].includes(m);
+const range=p=>p?.confirmed===true&&midi(p.low)&&midi(p.high)&&p.high>=p.low&&p.source!=='sample';
+const songInfo=p=>p&&typeof p.chords==='string'&&p.chords.length<=20000&&key(p.tonic)&&mode(p.mode)&&midi(p.low)&&midi(p.high)&&p.high>=p.low;
+const choice=p=>p&&key(p.tonic)&&mode(p.mode)&&Number.isInteger(p.shift)&&Math.abs(p.shift)<=12&&midi(p.low)&&midi(p.high)&&p.high>=p.low;
+const score=p=>p&&key(p.shapeTonic)&&key(p.tonic)&&mode(p.mode)&&Number.isInteger(p.capo)&&p.capo>=0&&p.capo<=12;
+function validVersion(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&songInfo(v.song)&&choice(v.selected)&&range(v.profile)&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000)));}
+function validDraft(v){return !!(v&&typeof v.title==='string'&&v.title.trim()&&v.title.length<=100&&(!v.scoreConfirmed||(score(v.scoreConfirmed)&&typeof v.scoreText==='string'&&v.scoreText.length<=25000&&songInfo(v.song))));}
+function draft(storage){try{const v=JSON.parse(storage.getItem(DRAFT)||'null');return validDraft(v)?v:null;}catch{return null;}}
+function saveDraft(storage,value){if(!validDraft(value))return false;try{storage.setItem(DRAFT,JSON.stringify(value));return true;}catch{return false;}}
+function clearDraft(storage){try{storage.removeItem(DRAFT);return true;}catch{return false;}}
 function valid(row){
   if(!row||!finite(row.time)||row.time<0||row.source==='sample')return false;
   switch(row.kind){
@@ -53,6 +64,6 @@ function stats(rows){
     pitch:good.filter(r=>r.kind==='pitch').length,comfortable:good.filter(r=>r.kind==='trial'&&r.feeling==='comfortable').length,
     songs:new Set(good.filter(r=>r.kind==='song').map(r=>r.title)).size};
 }
-const api={HISTORY,CHAT,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats};
+const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats};
 root.PracticeMemory=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

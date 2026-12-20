@@ -236,3 +236,23 @@ label,summary{color:#635b50}
   #chatHome #chatForm button span{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Task-oriented conversation above the original exercise tools. */
+#practiceHome .hero{display:none}
+#practiceHome .entry-shortcuts{display:none}
+.practice-coach{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:start;gap:12px;background:#f8efe2;border:1px solid #cdb99e;border-left:4px solid #233e58;border-radius:6px;padding:14px;margin:0 0 14px}
+.practice-coach-avatar{display:grid;place-items:center;background:#233e58;color:#fffcf7;width:38px;height:38px;border-radius:5px;font:italic 700 25px/1 Georgia,serif;padding:0 2px 4px 0}
+.practice-coach strong{color:#233e58;font-size:15px;overflow-wrap:anywhere}
+.practice-coach p{margin:4px 0 0;color:#51473d;line-height:1.6;font-size:14px}
+.practice-coach .button{min-height:40px;white-space:nowrap;padding:8px 10px;font-size:13px}
+#chatHome .chat-msg:not(.user) .chat-actions button:first-child{background:#315b82;border-color:#315b82;color:#fffdf9}
+#chatHome .chat-msg:not(.user) .chat-actions button:first-child::after{color:#fffdf9}
+#chatHome .chat-msg:not(.user) .chat-actions button:first-child:hover{background:#254a6d}
+#chatHome #chatInput:focus{border-color:#315b82}
+@media(max-width:600px){
+  .practice-coach{grid-template-columns:32px minmax(0,1fr);gap:9px;padding:11px}
+  .practice-coach-avatar{width:32px;height:32px;font-size:22px}
+  .practice-coach .button{grid-column:2;justify-self:start;min-height:36px}
+  .shell[data-stage="chat"][data-has-history="false"] .home-progress{display:none}
+  .shell[data-stage="chat"][data-has-history="false"] #chatHome .chat-panel{height:clamp(440px,calc(100dvh - 155px),760px)}
+}

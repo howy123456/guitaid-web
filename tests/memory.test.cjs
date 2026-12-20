@@ -35,3 +35,15 @@ test('handles unavailable storage without replacing corrupt old records',()=>{
  assert(!M.append(null,{kind:'pitch',target:60,error:20}));assert(!M.appendMessage(null,'user','hello'));
  assert.deepEqual(M.history(null),[]);assert.deepEqual(M.messages(null),[]);
 });
+
+test('song drafts are separate from completed activities and reject invalid content',()=>{
+ const s=storage(); assert(M.saveDraft(s,{title:'我的歌'}));
+ assert.equal(M.draft(s).title,'我的歌');assert.equal(M.stats(M.history(s)).activities,0);
+ assert(!M.saveDraft(s,{title:'',scoreConfirmed:{}}));
+ assert.equal(M.draft(s).title,'我的歌');
+ const v={title:'我的歌',song:{chords:'G Em C D',tonic:7,mode:'major',low:60,high:67},selected:{tonic:5,mode:'major',shift:-2,low:58,high:65},profile:{confirmed:true,source:'manual',low:50,high:65}};
+ assert(M.validVersion(v));assert(!M.validVersion({...v,profile:{...v.profile,source:'sample'}}));
+ assert(M.append(s,{kind:'trial',title:v.title,tonic:5,mode:'major',feeling:'high',version:v},10));
+ assert.equal(M.history(s)[0].version.title,v.title);
+ assert.equal(M.stats(M.history(s)).activities,1);assert(M.clearDraft(s));assert.equal(M.draft(s),null);
+});
