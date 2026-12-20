@@ -1,6 +1,18 @@
 .tools-content{max-height:72dvh;overflow-y:auto}
 #classOpen[hidden],#dailyOpen[hidden]{display:none}
-#dailyOpen{align-self:center;border:0;background:transparent;color:#285477;font:inherit;font-size:13px;cursor:pointer;padding:4px 12px;flex:none}
+.student-links{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #d5c6b4;background:#fffaf3;border-radius:10px}
+.student-links button{font:inherit;font-size:14px;font-weight:650;white-space:nowrap;background:transparent;color:#254761;border:0;border-radius:7px;padding:0 14px;min-height:36px;cursor:pointer}
+.student-links button:hover,.student-links button:focus-visible{background:#eee3d4}
+.student-links #dailyOpen{background:#254761;color:white}
+.student-links #dailyOpen:hover{background:#356484}
+@media(max-width:500px){
+ #journeyShell .app-header{gap:6px;padding-inline:12px}
+ #journeyShell .top-actions{gap:6px}
+.student-links button{padding:0 8px;font-size:13px}
+}
+@media(max-width:365px){
+ #journeyShell .app-header .brand-mark{display:none}
+}
 #growth{width:min(94vw,620px);max-height:88dvh;border:0;border-radius:24px;padding:0;background:#fffaf3;color:#253d50;box-shadow:0 16px 70px #172b4055;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 #growth::backdrop{background:#132b415e;backdrop-filter:blur(3px)}
 #growth header{display:flex;position:sticky;top:0;background:#fffaf3;justify-content:space-between;align-items:center;border-bottom:1px solid #ded7cb;padding:12px 20px;z-index:1}

@@ -87,11 +87,12 @@ function openGrowthCenter(client,cloud,demo=null){
     for(const r of s.ranges)add(parent,'small',dayLabel(r.time)+'　'+note(r.low)+' – '+note(r.high)+'　');
   }
   const avatars=['🎸','🎧','🎤','🎹','🎵'];
-  function student(){
+  function student(edit=false){
     const rows=coach.snapshot(),s=growthStats(rows);
     const profile=JSON.parse(store.getItem('guitaid.student')||'{}');
     show((profile.avatar||avatars[0])+' '+(profile.name||'個人中心'));
     const settings=add(body,'details','');
+    settings.open=edit;
     add(settings,'summary','編輯個人資料與練習目標');
     const form=add(settings,'form','');
     const fields={};
@@ -163,7 +164,8 @@ function openGrowthCenter(client,cloud,demo=null){
     }
   }
   byId('dailyOpen').hidden=false;
-  byId('dailyOpen').onclick=byId('growthOpen').onclick=student;
+  byId('dailyOpen').onclick=()=>student();
+  byId('growthOpen').onclick=()=>student(true);
 
   async function classroom(){
     show('教師管理後台');
