@@ -78,3 +78,25 @@ button:active{transform:scale(.985)}
 @media(max-width:760px){#chatHome .chat-title>div{max-width:42%}}
 @media(min-width:761px){#chatHome .chat-title{background-size:auto 99%,cover}}
 @media(max-width:360px){#chatHome .chat-title{background-size:31% auto,cover}#chatHome .chat-title>div{max-width:47%}}
+
+/* Compact header menu */
+#journeyShell .tools-content{
+  display:block;top:calc(100% + 8px);width:min(248px,calc(100vw - 30px));
+  max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain;
+  padding:8px;background:#fffefa;border:1px solid #e8dfd1;border-radius:18px;
+  box-shadow:0 12px 38px #1c344722;
+}
+#journeyShell .tools-content [hidden]{display:none!important}
+#journeyShell .tools-content :is(button,a){
+  display:flex;align-items:center;gap:11px;width:100%;min-height:44px;
+  padding:9px 13px;border:0;border-radius:10px;background:transparent;
+  font:inherit;font-size:15px;font-weight:550;line-height:1.45;text-decoration:none;
+  color:#203e56;cursor:pointer;box-sizing:border-box;
+}
+#journeyShell .tools-content :is(button,a):is(:hover,:focus-visible){background:#f3eee5}
+.menu-folds{padding:5px 0;margin:4px 0;border-block:1px solid #eae3d9}
+.menu-folds>button:after{content:'';margin-left:auto;width:7px;height:7px;border:solid #827867;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.menu-folds>button[aria-expanded=true]:after{transform:rotate(225deg)}
+#journeyShell .menu-folds>button[aria-expanded=true]{color:#865322;background:#faf2e6}
+#journeyShell .menu-folds>div :is(button,a){padding-left:27px;font-size:14px;color:#465d70}
+#journeyShell .tools-content #logout{color:#865337;font-size:14px}
