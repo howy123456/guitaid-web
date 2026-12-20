@@ -32,7 +32,7 @@ function growthStats(rows, now=Date.now()) {
     series,ranges,tasks,badges,seconds,stats,days:days.size};
 }
 
-function openGrowthCenter(client,cloud){
+function openGrowthCenter(client,cloud,demo=null){
   const M=PracticeMemory, coach=window.growthCoach, store=cloud.store;
   const byId=id=>document.getElementById(id);
   const modal=document.createElement('dialog');
@@ -57,7 +57,7 @@ function openGrowthCenter(client,cloud){
   }
   function show(title){
     document.querySelectorAll('.tools-menu').forEach(d=>d.open=false);
-    byId('growthTitle').textContent=title;
+    byId('growthTitle').textContent=(demo?'模擬 · ':'')+title;
     body.replaceChildren();
     if(!modal.open)modal.showModal();
     modal.scrollTop=0;
@@ -110,7 +110,7 @@ function openGrowthCenter(client,cloud){
       const value=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value.trim()]));
       if(!value.name){status.textContent='請輸入暱稱';return;}
       store.setItem('guitaid.student',JSON.stringify(value));
-      status.textContent='同步中…';
+      status.textContent=demo?'暫存中…':'同步中…';
       if(await cloud.flush()){if(modal.open)student();}
       else status.textContent='尚未同步，請檢查連線或版本衝突。';
     };
@@ -122,9 +122,9 @@ function openGrowthCenter(client,cloud){
     add(panel,'p','今天已練 '+duration(s.week[6].seconds)+' ／ 目標 '+minutes+' 分鐘');
     const progress=add(panel,'progress','');
     progress.max=minutes*60;progress.value=s.week[6].seconds;
-    add(panel,'h4','每日任務 · 任選一項即可打卡');
+    add(panel,'h4',demo?'點選任務，模擬完成 3 分鐘練習':'每日任務 · 任選一項即可打卡');
     for(const [label,step,done] of s.tasks){
-      button(panel,(done?'✓  ':'○  ')+label+'　›',()=>{modal.close();coach.start(step);},'task');
+      button(panel,(done?'✓  ':'○  ')+label+'　›',()=>{if(demo){demo.practice(step);student();return;}modal.close();coach.start(step);},'task');
     }
     const check=button(panel,s.checked?'✓ 今天已打卡':'完成練習，打卡',async()=>{
       const fresh=growthStats(M.history(store));
@@ -140,12 +140,20 @@ function openGrowthCenter(client,cloud){
     const fallback='今天用 '+minutes+' 分鐘練習「'+goal+'」。先用 1 分鐘輕聲暖身，再花 '+(minutes-2)+' 分鐘'+focus+'，最後 1 分鐘記下最順和最卡的地方。';
     add(body,'h3','今天怎麼練？');
     add(body,'p',fallback);
+    if(demo){
+      add(body,'h4','最近的練習反思');
+      add(body,'p',rows.find(r=>r.kind==='reflection')?.text||'還沒有反思');
+      add(body,'h4','助教對話範例');
+      for(const m of M.messages(store))add(body,'p',(m.role==='user'?'我':'助教')+'：'+m.text);
+      button(body,'切換到教師後台',classroom,'primary');
+    }else{
     button(body,'請 AI 老師安排個人課表',async()=>{
       modal.close();
       const msg=await coach.plan('程度 '+(profile.level||'未設定')+'，今天預計 '+minutes+' 分鐘，已練 '+duration(s.week[6].seconds)+'，個人目標 '+goal.slice(0,90),fallback);
       if(msg)alert(msg);
     },'primary');
     add(body,'small','　未啟用 Gemini 時，由本機助教提供建議。');
+    }
     charts(body,s);
     add(body,'h3','成就徽章');
     const badges=add(body,'div','','badges');
@@ -163,8 +171,12 @@ function openGrowthCenter(client,cloud){
     const {data,error}=await client.rpc('guitaid_class');
     if(!state.isConnected)return;
     if(error){state.textContent='無法載入名單。';button(body,'重試',classroom);return;}
+    if(!demo){
+      const link=add(body,'a','開啟展示班級（模擬資料） ↗');
+      link.href='demo.html';link.target='_blank';link.rel='noopener';
+    }
     const list=data.map(r=>{
-      const rows=M.history({getItem:()=>JSON.stringify(r.records)});
+      const rows=M.history({getItem:()=>JSON.stringify(r.records.filter(x=>x.kind!=='trial'))});
       const s=growthStats(rows);
       for(const t of r.records.filter(x=>x.kind==='trial')){
         const day=s.week.find(d=>M.dayKey(d.date)===M.dayKey(t.time));
@@ -188,6 +200,7 @@ function openGrowthCenter(client,cloud){
         const item=add(roster,'details','');
         add(item,'summary',name+' · '+(r.level_name||'未設定程度')+' · '+(r.s.eligible?'今日已練習':'今日尚無練習'));
         add(item,'p','目標：'+(r.goal||'未設定'));
+        if(demo)button(item,'切換到學生視角',()=>{demo.select(r.student_id);student();});
         charts(item,r.s);
         add(item,'h4','最近試唱');
         const trials=r.records.filter(x=>x.kind==='trial'&&['high','low','comfortable'].includes(x.feeling)).slice(0,5);

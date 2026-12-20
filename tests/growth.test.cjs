@@ -25,3 +25,24 @@ test('session time is counted once and does not include old sessions in today',(
  assert.equal(s.week[6].seconds,90);
  assert.equal(s.seconds,180);
 });
+
+test('demo accounts support repeatable class updates without storage or network',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const element=()=>({append(){},replaceChildren(){}});
+ let api,cloud,demo;
+ const context={PracticeMemory:M,growthStats:stats,window:{},
+   document:{getElementById:element,createElement:element},
+   openGrowthCenter(client,c,d){api=client;cloud=c;demo=d;}};
+ vm.runInNewContext(fs.readFileSync('public/demo.js','utf8'),context);
+ const roster=async()=> (await api.rpc('guitaid_class')).data;
+ const active=async()=> (await roster()).filter(r=>stats(r.records).eligible).length;
+ assert.equal((await roster()).length,5);
+ assert.equal(await active(),3);
+ demo.select('D01');
+ demo.practice('pitch');
+ assert.equal(await active(),4);
+ assert.equal(stats(M.history(cloud.store)).week[6].seconds,180);
+ demo.select('D02');
+ assert.equal(stats(M.history(cloud.store)).week[6].seconds,960);
+ assert.ok((await roster()).every(s=>s.records.every(r=>r.kind!=='reflection')));
+});

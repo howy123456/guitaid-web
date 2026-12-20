@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>展示班級｜GuitAId</title>
+<link rel="stylesheet" href="growth.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<main>
+<nav><strong>Guit<span>AI</span>d</strong><a href="./">回正式平台 ↗</a></nav>
+<section class="hero">
+<div><small>教學展示　／　全為模擬資料</small>
+<h1>彈唱練習班</h1>
+<p id="total" aria-live="polite"></p></div>
+<button id="classOpen">林老師 · 查看教師後台 →</button>
+</section>
+<h2>選擇學生帳號</h2>
+<p>試試看：選擇阿哲 → 點「練唱一個音」→ 打卡 → 切換到教師後台，查看今天的練習人數。</p>
+<div id="cards"></div>
+<footer>免登入展示，不讀寫正式紀錄。重新整理即可重設。 <button id="resetDemo">重設展示</button></footer>
+<div hidden><button id="dailyOpen"></button><button id="growthOpen"></button></div>
+</main>
+<script src="memory-core.js?v=7"></script>
+<script src="coach-core.js"></script>
+<script src="growth.js?v=6"></script>
+<script src="demo.js"></script>
+</body></html>
