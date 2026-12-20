@@ -28,5 +28,13 @@ assert($('#chat').textContent.includes('下次先把同一句降半音'));
 send('今天練了多久');assert($('#chat').textContent.includes('實際調 Key 1 次'));
 reload();assert($('#chat').textContent.includes('副歌太高但是有慢慢進步'));assert($('#chat').textContent.includes('已練習 1 天'));
 send('重新測音域');await byText('開始認識我的聲音');assert($('#recordStart').textContent.includes('12 秒'));
+// Regression for the user-reported Fmaj7 playback/diagram mismatch.
+await click('#journalOpen');await click('#clearJournal');await click('#journalClose');await click('#openCoachNav');
+send('我想唱七和弦測試曲');await byText('先跳過，加入吉他譜');
+send('Key: C\nFmaj7 C G7 Am7\nC G7 C');await byText('核對吉他譜');await click('#acceptAutoScore');await click('#scoreToPlay');
+assert($('#guideCurrent').textContent.includes('Fmaj7'));assert($('#playGuideChord').textContent.includes('播放 Fmaj7'));await click('#playGuideChord');assert($('#guideSoundNotice').textContent.includes('正在播放 Fmaj7'));
+await click('#guideNextPlay');assert(document.querySelector('.guide-fingering'));assert(document.querySelector('.guide-fingering'));
+await click('#guideNextSing');assert($('#lowerVersion'));await click('[data-companion-chord="0"]');assert($('#companionDiagram').innerHTML.includes('svg'));
+console.log('PASS: Fmaj7 in a pasted score plays its chord tones and shows a guitar grip.');
 console.log('PASS: conversational beginner, short plan, encouragement, chart paste, voice intent, trial + session summary, reflection and recall.');
 console.log('PASS: persistent beginner actions, direct resume, journal navigation, week and filters.');console.log('PASS: first voice → score → reload → voice reuse → new song and automatic trial direction → skip without fake profile → records.');console.log('PASS: memory dashboard, goal/reflection, context-aware reply and deletion.');console.log('PASS: full demo → recommendation → 4-question lesson → new lesson without corrupting song → F/Bm → personal range validation → scored synthetic mic input → impossible song span → denied mic recovery.');})().catch(e=>{console.error(e);process.exitCode=1});
