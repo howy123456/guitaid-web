@@ -58,12 +58,18 @@ function comparison(rows,target){
   const latest=list.at(-1),previous=list.at(-2)||null;
   return {latest,previous,delta:previous?Math.round(previous.error)-Math.round(latest.error):null,count:list.length,first:list[0]};
 }
+function activities(rows){return rows.filter(r=>valid(r)&&['pitch','range','trial','chord','lesson'].includes(r.kind));}
+function week(rows,now=Date.now()){
+  const counts=new Map();for(const r of activities(rows)){const k=dayKey(r.time);counts.set(k,(counts.get(k)||0)+1);}
+  const end=new Date(now);end.setHours(12,0,0,0);
+  return Array.from({length:7},(_,i)=>{const date=new Date(end);date.setDate(date.getDate()-6+i);return {date:date.getTime(),count:counts.get(dayKey(date))||0};});
+}
 function stats(rows){
-  const good=rows.filter(valid), activities=good.filter(r=>['pitch','range','trial','chord','lesson'].includes(r.kind));
-  return {days:new Set(activities.map(r=>dayKey(r.time))).size,activities:activities.length,
+  const good=rows.filter(valid), activeRows=activities(good);
+  return {days:new Set(activeRows.map(r=>dayKey(r.time))).size,activities:activeRows.length,
     pitch:good.filter(r=>r.kind==='pitch').length,comfortable:good.filter(r=>r.kind==='trial'&&r.feeling==='comfortable').length,
     songs:new Set(good.filter(r=>r.kind==='song').map(r=>r.title)).size};
 }
-const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats};
+const api={HISTORY,CHAT,DRAFT,draft,saveDraft,clearDraft,validVersion,history,append,messages,appendMessage,dayKey,pitchSeries,comparison,stats,week};
 root.PracticeMemory=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

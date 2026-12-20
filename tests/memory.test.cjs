@@ -47,3 +47,16 @@ test('song drafts are separate from completed activities and reject invalid cont
  assert.equal(M.history(s)[0].version.title,v.title);
  assert.equal(M.stats(M.history(s)).activities,1);assert(M.clearDraft(s));assert.equal(M.draft(s),null);
 });
+
+test('seven local calendar days count completed activities only, including zero days',()=>{
+ const s=storage(), now=new Date(2026,11,20,23,59).getTime();
+ const date=d=>new Date(2026,11,d,9).getTime();
+ M.append(s,{kind:'pitch',target:60,error:20},date(14));
+ M.append(s,{kind:'range',low:50,high:65},date(20));
+ M.append(s,{kind:'pitch',target:60,error:10},date(20));
+ M.append(s,{kind:'goal',text:'Learn F'},date(19));
+ M.append(s,{kind:'reflection',text:'More practice'},date(19));
+ M.append(s,{kind:'pitch',target:60,error:20},date(13));
+ assert.deepEqual(M.week(M.history(s),now).map(d=>d.count),[1,0,0,0,0,0,2]);
+ assert.equal(new Date(M.week([],now)[6].date).getDate(),20);
+});
