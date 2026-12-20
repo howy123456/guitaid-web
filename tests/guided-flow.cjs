@@ -53,17 +53,17 @@ assert($('#teacherModeOpen').hidden,'Model requires explicit server configuratio
 context.GuitAIdConfig={coachEnabled:true,coachApiBase:'https://teacher.example.test'};reload();
 assert.equal($('#teacherModeOpen').hidden,false);
 await click('#teacherModeOpen');assert($('#teacherDialog').open);
-$('#teacherCodeInput').value='test-code';await click('#teacherEnable');assert($('#teacherDialog').open,'Consent required');
+assert(!$('#teacherCodeInput'));await click('#teacherEnable');assert($('#teacherDialog').open,'Consent required');
 $('#teacherConsent').checked=true;
-context.fetch=async()=>({ok:true,json:async()=>({enabled:false})});await click('#teacherEnable');assert($('#teacherDialog').open);assert($('#teacherDialogStatus').textContent.includes('尚未完成 API 金鑰'));
-context.fetch=async(url)=>{assert.equal(url,'https://teacher.example.test/api/coach/status');return {ok:true,json:async()=>({enabled:true})};};
+context.teacherAccount={consent:undefined,async token(){return 'mock-session'},async save(v){this.consent=v;}};
 await click('#teacherEnable');assert(!$('#teacherDialog').open);
+reload();assert($('#teacherModeStatus').textContent.includes('已啟用'));
 let modelCalls=0;
-context.fetch=async(url,options)=>{modelCalls++;assert.equal(url,'https://teacher.example.test/api/coach');assert.equal(options.headers.Authorization,'Bearer test-code');let data=JSON.parse(options.body);assert.equal(data.message,'為什麼我一直跟不上節奏？');assert(typeof data.context==='string');assert(!options.body.includes('test-code'));return {ok:true,json:async()=>({reply:'先用四拍慢慢刷一次。我們一起練。'})};};
+context.fetch=async(url,options)=>{modelCalls++;assert.equal(url,'https://teacher.example.test/api/coach');assert.equal(options.headers.Authorization,'Bearer mock-session');let data=JSON.parse(options.body);assert.equal(data.message,'為什麼我一直跟不上節奏？');assert(typeof data.context==='string');assert(!options.body.includes('test-code'));return {ok:true,json:async()=>({reply:'先用四拍慢慢刷一次。我們一起練。'})};};
 send('為什麼我一直跟不上節奏？');await new Promise(resolve=>setImmediate(resolve));assert.equal(modelCalls,1);assert($('#chat').textContent.includes('我們一起練'));
 context.fetch=async()=>{throw Error('offline')};send('為什麼我一直跟不上節奏？');await new Promise(resolve=>setImmediate(resolve));assert($('#chat').textContent.includes('AI 老師目前無法連線'));assert($('#chat').textContent.includes('用手敲四拍'));
 await click('#teacherModeOpen');await click('#teacherDisable');assert($('#teacherModeStatus').textContent.includes('本機情境助教'));
-assert(!JSON.stringify([...context.learningStore.data]).includes('test-code'),'Code is not in local storage');
+reload();assert.equal(context.teacherAccount.consent,false);assert(!JSON.stringify([...context.learningStore.data]).includes('mock-session'));
 console.log('PASS: opt-in teacher, mock model response, offline fallback and disable.');
 
 console.log('PASS: local teacher answers basic questions with actionable practice suggestions.');

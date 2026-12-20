@@ -116,7 +116,22 @@
     await cloud.migrate(user.email);
     if (leaving) return;
     window.learningStore = cloud.store;
-    await script('coach.js?v=cloud4');
+    window.teacherAccount={
+      consent:user.user_metadata?.guitaid_ai_v1,
+      async token(){
+        const {data,error}=await auth.getSession();
+        if(error||leaving||data.session?.user.id!==owner)throw Error('401');
+        return data.session.access_token;
+      },
+      async save(value){
+        await this.token();
+        const {data,error}=await auth.updateUser({data:{guitaid_ai_v1:value}});
+        if(error||leaving||data.user?.id!==owner||data.user.user_metadata?.guitaid_ai_v1!==value)
+          throw Error('consent');
+        this.consent=value;
+      }
+    };
+    await script('coach.js?v=account8');
     await script('share.js');
     await script('demo-learners.js?v=1');
     if (leaving) return;
@@ -132,6 +147,8 @@
       el('dailyOpen').onclick=el('growthOpen').onclick=()=>alert('個人中心未載入，請重新整理。');
     });
     document.body.classList.remove('locked');
+    if(window.GuitAIdConfig?.coachEnabled && window.teacherAccount.consent==null)
+      el('teacherModeOpen').click();
   } catch {
     message.textContent = '無法載入帳號或練習資料，請檢查網路後重試。';
     el('retryAuth').hidden = false;

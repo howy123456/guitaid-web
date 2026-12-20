@@ -54,12 +54,12 @@ function nextHint(t){
 }
 document.addEventListener('pointerdown',()=>{if(sessionMark!==null)sessionTouch();});
 document.addEventListener('keydown',()=>{if(sessionMark!==null)sessionTouch();});
-// Optional language-model teacher. The client never holds the Gemini API key.
+// Account-linked language-model teacher. The client never holds the Gemini API key.
 const TEACHER_AVAILABLE=window.GuitAIdConfig?.coachEnabled===true;
 const TEACHER_API=window.GuitAIdConfig?.coachApiBase||'';
-let teacherCode='',teacherBusy=false,teacherRequestId=0;
+let teacherEnabled=window.teacherAccount?.consent===true,teacherBusy=false,teacherRequestId=0;
 function teacherModeStatus(){
- const el=$('#teacherModeStatus');if(el)el.textContent=teacherCode?(teacherBusy?'AI 老師思考中…':'AI 老師已啟用 · 可在設定關閉'):'本機情境助教';
+ const el=$('#teacherModeStatus');if(el)el.textContent=teacherEnabled?(teacherBusy?'AI 老師思考中…':'AI 老師已啟用 · 可在設定關閉'):'本機情境助教';
 }
 window.growthCoach = {
   snapshot(){ sessionTick(); sessionSave(); sessionStart(); return journal(); },
@@ -68,7 +68,7 @@ window.growthCoach = {
     if(sample) return '請先退出示範，再使用個人化教學。';
     if(teacherBusy) return 'AI 老師正在回答，請稍後再試。';
     goto('chat');
-    if(!teacherCode){
+    if(!teacherEnabled){
       guideReply('今日建議（本機助教）\n'+fallback, TEACHER_AVAILABLE ? [['啟用 AI 老師',()=>$('#teacherModeOpen').click()]] : []);
       return;
     }
@@ -83,11 +83,13 @@ function teacherContext(){
  guideTitle?'目前歌曲：'+guideTitle.slice(0,80):'',goal?'近期目標（自述）：'+goal.text.slice(0,100):'',reflection?'近期練習感受（自述）：'+reflection.text.slice(0,100):''].filter(Boolean).join('；').slice(0,500);
 }
 async function teacherReply(question,fallback,actions=[],summary=""){
- if(!TEACHER_AVAILABLE||!teacherCode||sample||question.length>800||teacherBusy||/\n|https?:\/\/|\[[A-G][^\]]*\]|^(?:[A-G][#b]?[A-Za-z0-9+#/()-]*[ |]+){2}|(?:API[ _-]?KEY|密碼|金鑰)/i.test(question)){chat(fallback,false,actions);return;}
- const before=teacherRequestId,code=teacherCode;teacherBusy=true;teacherModeStatus();
+ if(!TEACHER_AVAILABLE||!teacherEnabled||sample||question.length>800||teacherBusy||/\n|https?:\/\/|\[[A-G][^\]]*\]|^(?:[A-G][#b]?[A-Za-z0-9+#/()-]*[ |]+){2}|(?:API[ _-]?KEY|密碼|金鑰)/i.test(question)){chat(fallback,false,actions);return;}
+ const before=teacherRequestId;teacherBusy=true;teacherModeStatus();
  try{
-   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10500);let res;
-   try{res=await fetch(TEACHER_API+'/api/coach',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify({message:question,context:[summary,teacherContext()].filter(Boolean).join('；').slice(0,600)}),signal:ctrl.signal});}finally{clearTimeout(timer);}
+   const token=await window.teacherAccount.token();
+   if(before!==teacherRequestId||!teacherEnabled)return;
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);let res;
+   try{res=await fetch(TEACHER_API+'/api/coach',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:question,context:[summary,teacherContext()].filter(Boolean).join('；').slice(0,600)}),signal:ctrl.signal});}finally{clearTimeout(timer);}
    if(before!==teacherRequestId)return;
    if(!res.ok)throw Error(String(res.status));
    const data=await res.json();if(before!==teacherRequestId)return;
@@ -95,32 +97,45 @@ async function teacherReply(question,fallback,actions=[],summary=""){
    guideReply(data.reply.slice(0,900),actions);
  }catch(e){
    if(before!==teacherRequestId)return;
-   if(e.message==='401'){teacherCode='';guideReply('AI 老師的體驗碼可能不正確，已回到本機助教。\n'+fallback,actions);}
+   if(e.message==='403'){
+     teacherEnabled=false;
+     guideReply('請在 AI 老師設定中確認同意狀態。\n'+fallback,actions);
+   }else if(e.message==='429')guideReply('AI 老師暫時達到用量限制，先用本機助教練習。\n'+fallback,actions);
+   else if(e.message==='401')guideReply('請重新登入以使用 AI 老師。\n'+fallback,actions);
    else guideReply('AI 老師目前無法連線，我先用本機助教陪你。\n'+fallback,actions);
  }finally{if(before===teacherRequestId){teacherBusy=false;teacherModeStatus();}}
 }
 function setupTeacherMode(){
  const button=$('#teacherModeOpen');if(!button)return;button.hidden=!TEACHER_AVAILABLE;
  teacherModeStatus();if(!TEACHER_AVAILABLE)return;
- button.onclick=()=>{document.querySelectorAll('.tools-menu').forEach(d=>d.open=false);$('#teacherDialog').showModal();$('#teacherCodeInput').value='';$('#teacherConsent').checked=false;$('#teacherDialogStatus').textContent=teacherCode?'目前已啟用。你可以關閉或重新輸入體驗碼。':'啟用前請確認資料使用方式。';};
- $('#teacherClose').onclick=()=>$('#teacherDialog').close();
- $('#teacherEnable').onclick=async()=>{
-   const field=$('#teacherCodeInput'),code=field.value.trim(),status=$('#teacherDialogStatus'),enable=$('#teacherEnable');
-   if(!$('#teacherConsent').checked||code.length<8){status.textContent='請勾選同意並輸入至少 8 字元的體驗碼。';return;}
-   const attempt=teacherRequestId,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-   enable.disabled=true;status.textContent='正在確認 AI 老師服務…';
-   try{
-     const res=await fetch(TEACHER_API+'/api/coach/status',{signal:controller.signal});
-     if(attempt!==teacherRequestId||!$('#teacherDialog').open)return;
-     if(!res.ok)throw Error('status');
-     const data=await res.json();
-     if(attempt!==teacherRequestId||!$('#teacherDialog').open)return;
-     if(data.enabled!==true){status.textContent='後端尚未完成 API 金鑰設定，請暫時使用本機助教。';return;}
-     teacherRequestId++;teacherBusy=false;teacherCode=code;field.value='';$('#teacherDialog').close();teacherModeStatus();guideReply('AI 老師模式已開啟。你可以問我吉他和彈唱的問題；音域測量、轉調與練習仍由網站工具處理。');
-   }catch{if(attempt===teacherRequestId&&$('#teacherDialog').open)status.textContent='目前無法確認 AI 老師服務，請稍後重試或繼續使用本機助教。';}
-   finally{clearTimeout(timer);enable.disabled=false;}
+ const dialog=$('#teacherDialog'),consent=$('#teacherConsent'),status=$('#teacherDialogStatus');
+ const enable=$('#teacherEnable'),disable=$('#teacherDisable');
+ button.onclick=()=>{
+   document.querySelectorAll('.tools-menu').forEach(d=>d.open=false);
+   consent.checked=teacherEnabled;
+   $('#teacherConsentLabel').hidden=teacherEnabled;
+   enable.hidden=teacherEnabled;
+   disable.textContent=teacherEnabled?'撤回同意，改用本機助教':'繼續使用本機助教';
+   status.textContent=teacherEnabled?'已自動啟用。撤回後，所有裝置都會停止使用 Gemini。':'選擇會儲存在此帳號，可隨時在「•••」調整。';
+   dialog.showModal();
  };
- $('#teacherDisable').onclick=()=>{teacherRequestId++;teacherCode='';teacherBusy=false;$('#teacherCodeInput').value='';$('#teacherDialog').close();teacherModeStatus();guideReply('已關閉 AI 老師，接下來回到本機助教。');};
+ $('#teacherClose').onclick=()=>dialog.close();
+ async function choose(value){
+   if(value&&!consent.checked){status.textContent='請先勾選同意，或選擇本機助教。';return;}
+   if(enable.disabled||disable.disabled)return;
+   enable.disabled=disable.disabled=true;
+   status.textContent='正在儲存設定…';
+   teacherRequestId++;teacherBusy=false;teacherEnabled=false;teacherModeStatus();
+   try{
+     await window.teacherAccount.save(value);
+     teacherEnabled=value;
+     teacherModeStatus();dialog.close();
+   }catch{
+     status.textContent='設定未儲存。此頁暫用本機助教，請連線後重試以更新帳號設定。';
+   }finally{enable.disabled=disable.disabled=false;}
+ }
+ enable.onclick=()=>choose(true);
+ disable.onclick=()=>choose(false);
 }
 function teacherQuestion(t){
  return /為什麼|怎麼|如何|什麼是|差在哪|有什麼不同|有什麼差|區別|聽不懂|搞不懂|不太懂|可以教我|可以解釋|多久才|要多久|該怎麼|沒天分|沒信心|挫折|難聽|不敢唱|很焦慮|卡住/.test(t)&&/和弦|吉他|彈|唱|音準|音域|節奏|拍子|刷弦|轉調|變調夾|capo|key|練習|練|樂理|音高|maj7/i.test(t);
