@@ -225,7 +225,7 @@ document.addEventListener('paste',e=>{const items=Array.from(e.clipboardData?.it
 window.addEventListener('pagehide',stopPracticeAudio);
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>goto(b.dataset.page));document.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>{awaiting=null;handleChat(b.dataset.chat)});$('#chatForm').onsubmit=e=>{e.preventDefault();const t=$('#chatInput').value;$('#chatInput').value='';handleChat(t)};$('#startJourney').onclick=()=>{goto('voice');$('#content').scrollIntoView({behavior:'smooth',block:'start'});};$('#heroSong').onclick=()=>goto('songs');$('#heroScore').onclick=()=>goto('score');$('#demoTour').onclick=demo;$('#exitDemo').onclick=()=>{endCapture(false);sample=false;clearSongState();guideTitle='';awaiting=null;profile=null;observed=null;trials=[];selected=null;recommendations=[];goto('voice');chat('已離開模擬資料。接下來的結果會依你的實際收音或自行填寫的範圍計算。');};$('#reset').onclick=()=>{guideTitle='';awaiting=null;cancelScoreScan();clearScanPages();endCapture(false);stopReference();sample=false;profile=null;observed=null;trials=[];selected=null;recommendations=[];quizIndex=0;quizDone=false;lastGuitar=null;lessonOverride=null;triedRecommend=false;importedSong=null;youtubeSong=null;songAnalysis=null;songLink='';scoreText='';scoreParsed=null;scoreCandidates=[];scoreChoice=null;scoreConfirmed=null;scoreRangeKnown=false;scoreOutput='';scoreOutputEdited=false;$('#chat').replaceChildren();goto('chat');restoreDialogue();};$('#practiceToChat').onclick=$('#openCoach').onclick=$('#openCoachNav').onclick=openMemoryCoach;$('#brandHome').onclick=e=>{e.preventDefault();openMemoryCoach();};$('#aboutProject').onclick=()=>$('#aboutDialog').showModal();$('#closeAbout').onclick=()=>$('#aboutDialog').close();
 window.addEventListener('pagehide',()=>{if(scanBusy)cancelScoreScan();stopSongCapture(false);fileAnalysisId++;endCapture(false);stopReference()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!songCapture&&!songCapturePending){endCapture(false);stopReference();notice('切換分頁後已停止收音。')}});
-function welcome(){chat('嗨！我陪你把想唱的歌，調成適合你聲音的版本。\n你不用先懂轉調。今天想唱哪一首？',false,[['我有想唱的歌',()=>handleChat('我有想唱的歌')],['先認識我的聲音',()=>{if(sample){sample=false;profile=recentRange();observed=null;trials=[];}guideReply('先輕鬆清唱一小段。我會陪你確認舒服的範圍，再回來找歌曲。');goto('voice')}],['先體驗一次（示範，不記錄）',demo]]);}
+function welcome(){chat('嗨！我是你的彈唱助教。今天想唱哪一首？\n告訴我歌名，或點上方的練習入口。我會陪你找適合的唱法，完成一小步就記在手帳裡。',false,[['先體驗一次（示範，不記錄）',demo]]);}
 
 
 try{const saved=JSON.parse(localStorage.getItem('guitaid.coach.v1')||'null');if(saved?.profile?.confirmed&&Number.isInteger(saved.profile.low)&&Number.isInteger(saved.profile.high)&&saved.profile.low>=36&&saved.profile.high<=86&&saved.profile.low<=saved.profile.high&&saved.profile.source!=='sample'){profile=saved.profile;observed=saved.observed;trials=(saved.trials||[]).filter(t=>t.status==='scored'&&Number.isFinite(t.error)&&['low','mid','high'].includes(t.band));}}catch{}
@@ -259,12 +259,14 @@ function updateMemoryStatus(){
   const hasPractice=!!(title||r.length);
   $('#continueActionTitle').textContent=title?'接續上次練習':hasPractice?'今天練什麼':'做一次小練習';
   const current=M.songLibrary(r,d)[0], activeTrial=current?.latest;
-  $('#continueActionDetail').textContent=title?('接著練：'+title):goal?('目標：'+goal.text):hasPractice?'看看今天的練習建議':'音準、聲音、和弦';
+  $('#continueActionDetail').textContent=title?(title+(activeTrial?' · '+feelingLabel(activeTrial.feeling):current?.draft?.scoreConfirmed?' · 已核對原譜':' · 接續歌曲')):goal?('目標：'+goal.text):hasPractice?'依上次練習建議':'音準、聲音、和弦';
   $('#startSongAction').classList.toggle('journey-action-primary',!hasPractice);
   $('#continueAction').classList.toggle('journey-action-primary',hasPractice);
   $('#continueAction').setAttribute('aria-label',title?'接續上次練習：'+title+(activeTrial?'，'+feelingLabel(activeTrial.feeling):''):'今天的練習建議');
 
-  el.textContent=sample?'示範模式 · 不記入個人歷程':r.length||n?'已載入 '+r.length+' 筆學習紀錄 · '+n+' 則對話 · 本機':'完成練習後，我會記住你的學習摘要。';
+  const activeGoal=M.activeChordGoal(r), pitch=r.find(row=>row.kind==='pitch');
+  const memory=activeGoal?'記得你的目標：'+activeGoal.goal.text:activeTrial?'上次「'+activeTrial.title+'」試唱'+feelingLabel(activeTrial.feeling)+'（自評）':d?'已保留「'+d.title+'」的歌曲草稿':pitch?'上次跟唱 '+C.note(pitch.target)+'，偏差 '+Math.round(pitch.error)+' 音分':r.length||n?'已載入 '+r.length+' 筆學習紀錄 · '+n+' 則對話':'每次完成練習，我會記住你的學習摘要。';
+  el.textContent=sample?'示範模式 · 不記入個人歷程':memory.slice(0,96)+(memory.length>96?'…':'')+(hasPractice?' · 本機':'');
 }
 function restoreDialogue(){
   const messages=M.messages(memoryStorage()),rows=journal(),d=M.draft(memoryStorage()),r=latestVersion(rows);
