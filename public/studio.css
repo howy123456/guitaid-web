@@ -380,3 +380,38 @@ label,summary{color:#635b50}
  .song-card-head h3{font-size:18px}
  .fit-evidence{padding:11px}
 }
+
+/* One transcript, one active tool, one composer: the rest of the app stays available. */
+#chatHome .chat-transcript{position:relative;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px;background:#fffcf7;scrollbar-width:thin;scrollbar-color:#bcb1a4 transparent}
+#chatHome #chat{flex:none;min-height:0;max-height:none;overflow:visible;padding:0;background:transparent;gap:12px}
+#chatHome #practiceHome{margin:15px 0 5px;border:1px solid #c9b69e;border-radius:8px;background:#f7efe2;min-width:0;overflow:clip}
+#chatHome #practiceHome[hidden],#chatHome [hidden]{display:none!important}
+#practiceHome .practice-coach{margin:0;padding:13px;background:#e5edf3;border:0;border-bottom:1px solid #c1d1df;border-radius:0;box-shadow:none;gap:9px}
+#practiceHome .practice-coach-avatar{height:32px;width:32px;font-size:20px}
+#practiceHome .practice-coach p{font-size:13px}
+#practiceHome #practiceToChat{font-size:12px;min-height:38px;white-space:nowrap}
+#practiceHome .progress{margin:10px 10px 0;gap:5px}
+#practiceHome .progress>div{font-size:12px;padding:8px 3px;min-width:0}
+#practiceHome .progress>div span{font-size:11px}
+#practiceHome .voice-summary{display:none}
+#practiceHome .content{max-width:none;margin:0;padding:10px;min-width:0}
+#practiceHome .card{margin:0 0 8px;border-radius:6px;box-shadow:none;min-width:0}
+#practiceHome .card-head{padding:16px 14px 10px}
+#practiceHome .card-head h2{font-size:clamp(18px,3vw,24px)}
+#practiceHome .card-body{padding:12px 14px 16px;min-width:0}
+#practiceHome .session-tools,#practiceHome footer{display:none}
+.shell[data-tool="pitch"] #practiceHome .progress,.shell[data-tool="chords"] #practiceHome .progress,.shell[data-tool="learn"] #practiceHome .progress{display:none}
+.bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:767px){
+ .shell[data-tool]:not([data-tool="none"]) .home-progress{display:none}
+ .shell[data-tool]:not([data-tool="none"]) #chatHome .chat-panel{height:clamp(420px,calc(100dvh - 148px - env(safe-area-inset-bottom)),850px)}
+ #chatHome .chat-transcript{padding:10px}
+ #chatHome #chat{gap:10px}
+ #practiceHome .practice-coach{padding:10px;flex-wrap:wrap}
+ #practiceHome .practice-coach>div:nth-child(2){flex:1;min-width:0}
+ #practiceHome #practiceToChat{align-self:flex-start}
+ #practiceHome .content{padding:7px}
+ #practiceHome .card-head{padding:13px 10px 8px}
+ #practiceHome .card-body{padding:10px}
+ #practiceHome .actions .button{min-height:44px;overflow-wrap:anywhere}
+}
