@@ -131,7 +131,7 @@
         this.consent=value;
       }
     };
-    await script('coach.js?v=account8');
+    await script('coach.js?v=account9');
     await script('share.js');
     await script('demo-learners.js?v=1');
     if (leaving) return;

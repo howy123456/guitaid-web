@@ -29,7 +29,7 @@ test('Not configured: no AI setting and no upstream request',async()=>{
 test('Protected model endpoint, input checks, prompt and usage cap',async()=>{
  let calls=0;
  await withServer({env,fetchImpl:async(url,opts)=>{
-  calls++;assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');assert.equal(opts.headers['x-goog-api-key'],env.GEMINI_API_KEY);
+  calls++;assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');assert.equal(opts.headers['x-goog-api-key'],env.GEMINI_API_KEY);
   const body=JSON.parse(opts.body);assert.equal(body.generationConfig.maxOutputTokens,1024);
   assert.equal(body.contents[0].role,'user');assert.match(body.system_instruction.parts[0].text,/不能修改資料/);
   assert.equal(JSON.parse(body.contents[0].parts[0].text).message,'如何換和弦？');assert.equal(JSON.parse(body.contents[0].parts[0].text).learningSummary.length,600);
@@ -76,4 +76,16 @@ test('Minute and concurrent limits still gate authenticated requests',async()=>{
    assert.equal((await ask()).status,200);
    assert.equal(calls,9);
  });
+});
+
+test('Provider errors distinguish quota and configuration without leaking details',async()=>{
+ for(const [status,reason] of [[429,'quota'],[403,'permission'],[404,'model'],[400,'request'],[503,'busy']]){
+  await withServer({env,fetchImpl:async()=>({ok:false,status,json:async()=>({error:{message:env.GEMINI_API_KEY}})})},async url=>{
+   const res=await post(url,{message:'練習'});
+   assert.equal(res.status,status===429?429:502);
+   const body=await res.json();
+   assert.equal(body.reason,reason);
+   assert(!JSON.stringify(body).includes(env.GEMINI_API_KEY));
+  });
+ }
 });

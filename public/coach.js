@@ -91,7 +91,13 @@ async function teacherReply(question,fallback,actions=[],summary=""){
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);let res;
    try{res=await fetch(TEACHER_API+'/api/coach',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:question,context:[summary,teacherContext()].filter(Boolean).join('；').slice(0,600)}),signal:ctrl.signal});}finally{clearTimeout(timer);}
    if(before!==teacherRequestId)return;
-   if(!res.ok)throw Error(String(res.status));
+   if(!res.ok){
+     const {reason}=await res.json().catch(()=>({}));
+     const notices={quota:'Gemini 使用額度已達上限，請稍後再試。',key:'Gemini 金鑰無法使用，請聯絡管理者。',permission:'Gemini 服務權限不足，請聯絡管理者。',model:'目前設定的 Gemini 模型無法使用。',request:'Gemini 無法處理這次請求。',busy:'Gemini 目前忙碌，請稍後再試。',timeout:'Gemini 回覆逾時，請稍後再試。',empty:'Gemini 沒有回覆，請換個問法。',region:'Gemini 不支援目前的伺服器地區。'};
+     if(before!==teacherRequestId)return;
+     if(Object.hasOwn(notices,reason)){guideReply(notices[reason]+'以下由本機助教回答。\n'+fallback,actions);return;}
+     throw Error(String(res.status));
+   }
    const data=await res.json();if(before!==teacherRequestId)return;
    if(typeof data.reply!=='string'||!data.reply.trim())throw Error('no response');
    guideReply(data.reply.slice(0,900),actions);
